@@ -26,6 +26,8 @@ jobs:
         run: tests/drift.sh
       - name: Gates stub self-test (tests/stub.sh)
         run: tests/stub.sh
+      - name: Install command self-test (tests/install.sh)
+        run: tests/install.sh
       - name: Rust gate scope self-test (tests/rust-gates.sh)
         run: tests/rust-gates.sh
       - name: Install pinned hygiene tools

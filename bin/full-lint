@@ -42,6 +42,7 @@ source "$FULL_LINT_ROOT/lib/run.sh"
 source "$FULL_LINT_ROOT/lib/configs.sh"
 source "$FULL_LINT_ROOT/lib/hygiene.sh"
 source "$FULL_LINT_ROOT/lib/drift.sh"
+source "$FULL_LINT_ROOT/lib/init.sh"
 source "$FULL_LINT_ROOT/$lang/gates.sh"
 
 export PATH="$tools_dir/bin:$PATH"
@@ -97,6 +98,16 @@ tools)
 	;;
 mutation)
 	lang_mutation
+	;;
+init)
+	shift
+	for arg in "$@"; do
+		if [[ "$arg" != "--github" && "$arg" != "--gitlab" ]]; then
+			echo "full-lint: init takes --github and --gitlab, not '$arg'" >&2
+			exit 2
+		fi
+	done
+	init_repo "$lang" "$@"
 	;;
 version)
 	echo "commit: $FULL_LINT_SHA"

@@ -12,6 +12,13 @@
 # download dir, and the installs collide ("could not rename 'downloaded'
 # file"). With no argument, rustup 1.28+ installs what rust-toolchain.toml
 # names.
+lang_init_check() {
+	if [[ ! -f Cargo.toml ]]; then
+		echo "init: no Cargo.toml in $PWD; run cargo init first" >&2
+		return 1
+	fi
+}
+
 prepare_gates() {
 	if [[ -f rust-toolchain.toml ]] && command -v rustup >/dev/null; then
 		rustup toolchain install

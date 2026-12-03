@@ -11,8 +11,19 @@ copying it. It commits five small files: the `./gates` stub (a verbatim copy
 of `consumer/gates`), a caller `ci.yml` and `mutation.yml` that `uses:`
 `.github/workflows/rust.yml` and `rust-mutation.yml` at a full 40-hex SHA
 (on GitLab, a `.gitlab-ci.yml` that includes `gitlab/rust.yml` by SHA with
-an `integrity` hash), plus the two managed files below. `init-rust-repo/`
-writes all of it.
+an `integrity` hash), plus the two managed files below. The root
+`install.sh` writes all of it, and run again it moves an adopted repo to a
+newer commit:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
+```
+
+It takes `--ref <tag|branch|commit>` (default: the newest `v*` tag, or main
+while none exists) and `--github` / `--gitlab` (default: the forges already
+pinned, else the origin remote's). Existing pins are moved in place, so a
+repo with its own workflow layout keeps it; a `.gitlab-ci.yml` that already
+has an `include:` list is left alone and the entry to add is printed.
 
 - One code path. `./gates` reads the pin from the repo's CI files, fetches
   that commit once into `~/.cache/full-lint/<sha>`, and runs

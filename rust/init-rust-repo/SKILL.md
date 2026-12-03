@@ -41,80 +41,28 @@ piece; the steps below assume that reasoning and only record the work.
    for a binary). Fill the `[package]` metadata clippy's `cargo` group
    checks: `description`, `license`, `repository`, `readme`, `keywords`,
    `categories`.
-2. Pick the full-lint commit: the commit of the latest `v*` tag, or main's
-   HEAD until the first tag exists. Use the peeled commit for an annotated
-   tag:
+2. Run full-lint's installer from the repository root. It pins the newest
+   `v*` tag's commit (main while no tag exists), writes `./gates`, the CI
+   files and `rust-toolchain.toml`, and adds the managed
+   `[workspace.lints]` block and `[lints] workspace = true` to Cargo.toml:
 
    ```bash
-   git ls-remote --tags https://github.com/PhillipChaffee/full-lint 'v*'
-   git ls-remote https://github.com/PhillipChaffee/full-lint refs/heads/main
+   curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
    ```
 
-   Write the full 40-hex SHA everywhere below, with the tag (or `main`) as
-   a trailing comment. Never pin a branch or a tag name: the SHA is what
-   makes a pin immutable.
-3. On GitHub, write `.github/workflows/ci.yml`:
-
-   ```yaml
-   permissions:
-     contents: read  # least privilege: no job writes to the repo
-   name: CI
-
-   on:
-     push:
-       branches: [main]
-     pull_request:
-
-   # The called workflow sets no concurrency of its own (its
-   # github.workflow would be this file's name), so the caller owns it.
-   concurrency:
-     group: ${{ github.workflow }}-${{ github.ref }}
-     cancel-in-progress: true
-
-   jobs:
-     full-lint:
-       uses: PhillipChaffee/full-lint/.github/workflows/rust.yml@<sha>  # <tag>
-   ```
-
-   A crate whose build links system libraries passes them to the code job
-   (`with: apt-packages: "<packages>"`); rust/README.md lists the other
-   inputs. Then `.github/workflows/mutation.yml`:
-
-   ```yaml
-   permissions:
-     contents: read  # least privilege: no job writes to the repo
-   name: mutation
-
-   on:
-     schedule:
-       - cron: "23 4 * * *"  # nightly, off the hour so it does not race the shared-runner rush
-     workflow_dispatch:  # manual trigger to verify the gate without waiting for the schedule
-
-   jobs:
-     full-lint:
-       uses: PhillipChaffee/full-lint/.github/workflows/rust-mutation.yml@<sha>  # <tag>
-   ```
-
-4. Copy full-lint's `consumer/gates` at that commit to `./gates`, byte for
-   byte, and `chmod +x gates`.
-5. On GitLab, write `.gitlab-ci.yml` with the include, run `./gates version`
-   (it reads the pin you just wrote), and add the `integrity` line it
-   prints:
-
-   ```yaml
-   include:
-     - remote: https://raw.githubusercontent.com/PhillipChaffee/full-lint/<sha>/gitlab/rust.yml
-       integrity: sha256-<from ./gates version>
-   ```
-
-   A repo on both forges keeps both files on the same SHA; `./gates`
-   refuses to run when they disagree.
-6. `./gates sync`: writes the managed `[workspace.lints]` block into
-   Cargo.toml, adds `[lints] workspace = true`, and writes
-   `rust-toolchain.toml`. Edit neither by hand except to add a line with a
-   trailing `# exception: <reason>`; a changed or removed canonical line
-   fails `sync-check`.
-7. `./gates tools`, then `./gates`. Make every gate pass or fail for a
+   It picks GitHub or GitLab from the origin remote; pass
+   `bash -s -- --gitlab`, or `--github --gitlab` for both, when there is no
+   remote yet. `--ref <tag|branch|commit>` pins another version. On GitHub
+   it writes `.github/workflows/full-lint.yml` and
+   `full-lint-mutation.yml`; on GitLab, a `.gitlab-ci.yml` include with its
+   `integrity` hash.
+3. A crate whose build links system libraries passes them to the code job
+   in `full-lint.yml` (`with: apt-packages: "<packages>"`); rust/README.md
+   lists the other inputs.
+4. Edit neither managed file by hand except to add a line with a trailing
+   `# exception: <reason>`; a changed or removed canonical line fails
+   `sync-check`.
+5. `./gates tools`, then `./gates`. Make every gate pass or fail for a
    known, acceptable reason. `missing_docs = "deny"` means an undocumented
    pub item FAILS the build: write the doc or scope a
    `#[expect(missing_docs, reason = "...")]`, never weaken the lint. An
@@ -122,31 +70,31 @@ piece; the steps below assume that reasoning and only record the work.
    threshold. A config the repo must differ on (say, a crate name for
    `.typos.toml`) goes in a repo file of that name; `./gates` then reports
    `override: <file> (bundled copy not used)` on every run.
-8. Prove the coverage gate: comment out one test, run
+6. Prove the coverage gate: comment out one test, run
    `./gates coverage`, and see it fail below 95%; restore the test and see
    it pass.
-9. Merge the comment rules from full-lint's `rust/AGENTS.md.example` into
+7. Merge the comment rules from full-lint's `rust/AGENTS.md.example` into
    the new repo's `AGENTS.md` as its "Comment and doc-comment rules"
    section (adapt the last rule's domain mention to the project's).
-10. Wire the free coverage badge: the reusable workflow uploads
+8. Wire the free coverage badge: the reusable workflow uploads
     `target/lcov.info` to Coveralls on the built-in GITHUB_TOKEN (free for
     a public repo). Add to the README, after the first push:
     `![coverage](https://coveralls.io/github/OWNER/REPO/badge.svg?branch=main)`
     with OWNER/REPO replaced by the GitHub slug.
-11. Commit everything in one bootstrap commit: `gates`, the CI files,
+9. Commit everything in one bootstrap commit: `gates`, the CI files,
     Cargo.toml, Cargo.lock, rust-toolchain.toml, the sources, AGENTS.md.
 
 # Gates
 
-- After step 7, `./gates` prints `all gates pass` (or a documented,
+- After step 5, `./gates` prints `all gates pass` (or a documented,
   pre-existing decision explains any red).
-- Step 8 saw the coverage gate fail, then pass.
+- Step 6 saw the coverage gate fail, then pass.
 - If `./gates tools` or the coverage gate cannot run (no llvm-tools, a
   crate that cannot be instrumented, a non-Linux machine), STOP and report
   the tooling failure; do not proceed with a gate quietly missing.
 
 # Upgrading later
 
-Move the SHA (and the tag comment) in every CI file, update the GitLab
-`integrity` from `./gates version`, then run `./gates sync` and `./gates`.
-`sync` also refreshes `./gates` itself when full-lint's stub changed.
+Run the installer again (with `--ref` for a specific version). It moves the
+SHA and tag comment in every CI file, updates the GitLab `integrity`,
+refreshes `./gates` and rewrites the managed files. Then run `./gates`.
