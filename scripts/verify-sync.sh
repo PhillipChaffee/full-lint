@@ -41,14 +41,6 @@ lychee.toml			go/init-go-repo/templates/lychee.toml
 .gitleaks.toml			go/init-go-repo/templates/.gitleaks.toml
 .jscpd.json			go/init-go-repo/templates/.jscpd.json
 .yamllint.yaml			go/init-go-repo/templates/.yamllint.yaml
-typescript/ci.yml			typescript/init-typescript-repo/templates/ci.yml
-typescript/run-gates.sh			typescript/init-typescript-repo/templates/run-gates.sh
-typescript/.typos.toml			typescript/init-typescript-repo/templates/.typos.toml
-shared/.markdownlint-cli2.jsonc			typescript/init-typescript-repo/templates/.markdownlint-cli2.jsonc
-lychee.toml			typescript/init-typescript-repo/templates/lychee.toml
-.gitleaks.toml			typescript/init-typescript-repo/templates/.gitleaks.toml
-.jscpd.json			typescript/init-typescript-repo/templates/.jscpd.json
-.yamllint.yaml			typescript/init-typescript-repo/templates/.yamllint.yaml
 python/pyproject.toml			python/init-python-repo/templates/pyproject.toml
 python/effective-lines-gate.sh			python/init-python-repo/templates/effective-lines-gate.sh
 python/vulture-allowlist.py			python/init-python-repo/templates/vulture-allowlist.py
@@ -56,13 +48,6 @@ python/requirements.in			python/init-python-repo/templates/requirements.in
 python/requirements-lock.txt			python/init-python-repo/templates/requirements-lock.txt
 python/osv-scanner.toml			python/init-python-repo/templates/osv-scanner.toml
 python/mutation.yml			python/init-python-repo/templates/mutation.yml
-typescript/tsconfig.json			typescript/init-typescript-repo/templates/tsconfig.json
-typescript/eslint.config.mjs			typescript/init-typescript-repo/templates/eslint.config.mjs
-typescript/knip.jsonc			typescript/init-typescript-repo/templates/knip.jsonc
-typescript/.dependency-cruiser.cjs		typescript/init-typescript-repo/templates/.dependency-cruiser.cjs
-typescript/vitest.config.ts			typescript/init-typescript-repo/templates/vitest.config.ts
-typescript/package.json			typescript/init-typescript-repo/templates/package.json
-typescript/.prettierignore			typescript/init-typescript-repo/templates/.prettierignore
 go/.golangci.yml			go/init-go-repo/templates/.golangci.yml
 go/coverage-gate.sh			go/init-go-repo/templates/coverage-gate.sh
 go/effective-lines-gate.sh			go/init-go-repo/templates/effective-lines-gate.sh
@@ -106,7 +91,7 @@ fingerprint() {
 		sed 's/^[[:space:]]*//' | sort | sha256sum | awk '{print $1}'
 }
 expected_license='MIT,Apache-2.0,ISC,BSD-3-Clause,BSD-2-Clause,MPL-2.0,PSF-2.0,Unicode-3.0,Python-2.0,Unlicense,CC0-1.0,0BSD,Apache-1.1,BSD-3-Clause-Clear,LGPL-3.0-only,BlueOak-1.0.0,CC-BY-3.0'
-for f in .github/workflows/hygiene.yml python/ci.yml go/ci.yml typescript/ci.yml; do
+for f in .github/workflows/hygiene.yml python/ci.yml go/ci.yml; do
 	fp="$(fingerprint "$f")"
 	if [[ "$fp" != "$(fingerprint .github/workflows/hygiene.yml)" ]]; then
 		echo "CROSS-FOLDER DRIFT: $f install block differs from .github/workflows/hygiene.yml"
@@ -123,8 +108,8 @@ if ! grep -qF "$expected_license" lib/hygiene.sh; then
 fi
 
 # Runner drift: the shared hygiene gate entries (same names, same commands)
-# must match across the copy-model folders' run-gates.sh files (rust's live
-# in lib/hygiene.sh); per-language entries
+# must match across the copy-model folders' run-gates.sh files (rust's and
+# typescript's live in lib/hygiene.sh); per-language entries
 # are filtered out by name. shell/ is outside this check for the same
 # manifest-less reason: its runner has no advisories or license-check
 # entries to fingerprint.
@@ -137,7 +122,7 @@ runner_fingerprint() {
 		tr -d "\042\047\134" |
 		sort | sha256sum | awk '{print $1}'
 }
-for f in python/run-gates.sh go/run-gates.sh typescript/run-gates.sh shell/run-gates.sh; do
+for f in python/run-gates.sh go/run-gates.sh shell/run-gates.sh; do
 	if [[ "$(runner_fingerprint "$f")" != "$(runner_fingerprint python/run-gates.sh)" ]]; then
 		echo "CROSS-FOLDER DRIFT: $f hygiene gate entries differ from python/run-gates.sh"
 		fail=1

@@ -2,10 +2,11 @@
 // is the baseline; every flag beyond it carries its known ownership cost in a
 // comment here, and the trade-offs are told in full in README.md.
 //
-// The pin that makes this deterministic lives in the devDependencies of
-// package.json (typescript is pinned exactly, not ranged), for the same reason
-// rust/ pins a rust-toolchain channel: a newer compiler turns CI red on a
-// commit that changed nothing, and that signal trains people to ignore red.
+// The typecheck gate also passes every boolean flag below except skipLibCheck
+// on the command line (ts_floor in full-lint's typescript/gates.sh), so a
+// flag turned off here still fails the build. They are written out, not
+// inherited, so that the editor, the build and vitest read them from this
+// one file with nothing else installed.
 {
   "compilerOptions": {
     "target": "es2022", // Node 22 (engines, package.json) understands it as-is
