@@ -23,11 +23,13 @@ here.
 
 ## 🚀 Quick start
 
-In a Rust repository (GitHub or GitLab):
+In a Rust or TypeScript repository (GitHub or GitLab):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
 ```
+
+It reads the language from `Cargo.toml` or `package.json`. In a Rust repo:
 
 ```text
 init: wrote .github/workflows/full-lint.yml
@@ -59,8 +61,15 @@ That is the whole setup. CI runs the same `./gates` you run locally.
 | `.github/workflows/full-lint.yml` | calls full-lint's reusable workflow at that commit |
 | `.github/workflows/full-lint-mutation.yml` | nightly mutation testing |
 | `.gitlab-ci.yml` | on GitLab instead: one `include:` with an integrity hash |
-| `Cargo.toml` | a marked block holding the lint tables |
-| `rust-toolchain.toml` | the pinned Rust version |
+| `Cargo.toml` (Rust) | a marked block holding the lint tables |
+| `rust-toolchain.toml` (Rust) | the pinned Rust version |
+| `eslint.config.mjs` (TypeScript) | three lines that extend full-lint's rules |
+| `tsconfig.json`, `vitest.config.ts` (TypeScript) | starting points, written only when missing |
+
+A TypeScript repo keeps `vitest` and `typescript` in its own
+`package.json`. ESLint, its plugins, prettier, knip and the rest are
+full-lint's: `./gates tools` installs them, and they stay out of your
+lockfile.
 
 Options:
 
@@ -73,8 +82,9 @@ curl -fsSL .../install.sh | bash -s -- --gitlab
 curl -fsSL .../install.sh | bash -s -- --github --gitlab
 ```
 
-`./gates tools` needs Linux x86_64, `git`, `curl`, `rustup`, Node.js with
-npm, and Python 3.
+`./gates tools` needs Linux x86_64, `git`, `curl`, Node.js with npm, and
+Python 3; a Rust repo also needs `rustup`. A TypeScript repo runs `npm ci`
+first.
 
 ## 🧰 Everyday use
 
@@ -110,19 +120,36 @@ mitex = "mitex"
 override: .typos.toml (bundled copy not used)
 ```
 
-This works for `.typos.toml`, `clippy.toml`, `deny.toml`, `lychee.toml`,
-`.jscpd.json`, `.yamllint.yaml`, `.gitleaks.toml` and
-`.markdownlint-cli2.jsonc`.
+This works for `.typos.toml`, `lychee.toml`, `.jscpd.json`,
+`.yamllint.yaml`, `.gitleaks.toml` and `.markdownlint-cli2.jsonc`; in Rust
+also `clippy.toml` and `deny.toml`; in TypeScript also `knip.jsonc`,
+`.dependency-cruiser.cjs` and `.prettierignore`.
 
-**Lints.** You can add a lint to the managed block in `Cargo.toml`, with a
-reason. CI passes and shows a warning for each one:
+**Lints.** A change to a standard lint needs a reason on its line. CI
+passes and shows a warning for each one; without the reason, `./gates`
+fails. In Rust, in the managed block in `Cargo.toml`:
 
 ```toml
 redundant_pub_crate = "allow"  # exception: contradicts rustc's unreachable_pub
 ```
 
-You cannot lower or remove a standard lint; `./gates` fails if the block
-drifts. For one place in the code that truly cannot meet a lint:
+In TypeScript, after the spread in `eslint.config.mjs`:
+
+```js
+import fullLint from "./node_modules/.full-lint/eslint.config.mjs";
+
+export default [
+  ...fullLint,
+  { ignores: ["docs/dist/"] },
+  { rules: { "max-params": "off" } }, // exception: the CLI handlers mirror an external API
+];
+```
+
+Ignores and extra rules need no reason. The TypeScript compiler flags and
+the 95% coverage thresholds cannot be lowered at all: `./gates` passes
+them on the command line.
+
+For one place in the code that truly cannot meet a lint:
 
 ```rust
 #[expect(clippy::unwrap_used, reason = "the regex is a literal checked by a test")]
@@ -143,18 +170,20 @@ jobs:
 
 | group | gates |
 | --- | --- |
-| code | clippy (pedantic, nursery, cargo, restriction picks), rustfmt, rustdoc with `missing_docs` denied, cognitive complexity ≤ 15, files ≤ 1000 effective lines, coverage ≥ 95% on lines, regions and functions, `cargo-deny`, unused dependencies |
+| code (TypeScript) | eslint (`strictTypeChecked`, jsdoc, cognitive complexity ≤ 15, files ≤ 300 effective lines), `tsc` strict plus 10 flags, prettier, coverage ≥ 95% on lines, functions, branches and statements, knip, lockfile policy, import cycles and orphans |
+| code (Rust) | clippy (pedantic, nursery, cargo, restriction picks), rustfmt, rustdoc with `missing_docs` denied, cognitive complexity ≤ 15, files ≤ 1000 effective lines, coverage ≥ 95% on lines, regions and functions, `cargo-deny`, unused dependencies |
 | hygiene | spelling, markdown lint, link check, secret scan, copy-paste detection, shellcheck, shfmt, yamllint, actionlint, dependency advisories and licenses, managed-file drift |
-| nightly | mutation testing (`cargo-mutants`) |
+| nightly (Rust) | mutation testing (`cargo-mutants`) |
 
 Every tool is pinned and checksum-verified. The reasoning behind each gate
-is in [`rust/README.md`](rust/README.md).
+is in [`rust/README.md`](rust/README.md) and
+[`typescript/README.md`](typescript/README.md).
 
 ## 🗂️ Other languages
 
-Python, TypeScript, Go and shell have the same gates, but still install by
-copying templates into your repo; the one-command install covers Rust
-today. For those, run `scripts/install-skills.sh` and use the folder's
+Python, Go and shell have the same gates, but still install by copying
+templates into your repo; the one-command install covers Rust and
+TypeScript today. For those, run `scripts/install-skills.sh` and use the folder's
 `init-<lang>-repo` skill.
 
 | folder | lint | types | docs | size gates | coverage | formatter |
