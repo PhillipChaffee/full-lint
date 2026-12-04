@@ -1,108 +1,100 @@
 ---
 name: init-rust-repo
 description: >-
-  Initializes a new Rust repository with the strictest workable enforcement stack:
-  clippy pedantic/nursery/cargo plus restriction picks as workspace lints, the
-  rustdoc stable group denied, missing_docs denied, doc_paragraphs_missing_punctuation
-  as the doc-substance pick, arborist-cli 0.2.1 as the cognitive-complexity gate at
-  15, an effective-lines-gate.sh file-length gate at 1000, a pinned rust-toolchain.toml,
-  a CI workflow running lint/doc/complexity/file-length/coverage gates, and cargo
-  llvm-cov enforced at >=95% line coverage with a tested fail-under gate. Use when
-  the user asks to initialize, bootstrap, or set up a new Rust project or repository
+  Initializes a new Rust repository that adopts full-lint's strict Rust stack by
+  reference to one pinned full-lint commit, not by copying configs: a committed
+  ./gates stub, caller workflows for full-lint's reusable GitHub workflows (and a
+  GitLab include when the repo lives on GitLab), and the managed Cargo.toml lint
+  block and rust-toolchain.toml. The gates are clippy pedantic/nursery/cargo plus
+  restriction picks, the rustdoc stable group and missing_docs denied, arborist
+  cognitive complexity at 15, a 1000 effective-line file cap, cargo llvm-cov at
+  >=95% on lines, regions and functions, cargo-deny, cargo-shear, and the shared
+  hygiene gates, run the same way locally, on GitHub and on GitLab. Use when the
+  user asks to initialize, bootstrap, or set up a new Rust project or repository
   with strict linting, documentation enforcement, and a code-coverage gate.
 ---
 
 # Initialize a strict Rust repository
 
-Sets up a brand-new Rust repository so that `cargo check` fails on any
+Sets up a brand-new Rust repository so that `./gates` runs full-lint's Rust
+gates at one pinned full-lint commit: `cargo check` fails on any
 undocumented public item, `cargo doc` fails on any broken doc link, clippy's
-strict groups/lints run as errors in CI, `arborist --threshold 15
---exceeds-only` fails on any function above cognitive complexity 15,
-`./effective-lines-gate.sh` fails on any file above 1000 effective lines,
-and `cargo llvm-cov --fail-under-lines 95` fails the build below 95% line
-coverage. Read this repo's `rust/README.md` for the reasoning behind every
+strict groups run as errors, any function above cognitive complexity 15 or
+file above 1000 effective lines fails, and coverage below 95% fails the
+build. The repo copies none of full-lint's configs; they arrive with the
+pin. Read full-lint's `rust/README.md` for the reasoning behind every
 piece; the steps below assume that reasoning and only record the work.
 
 # Preconditions
 
-One repository, one language: the init skills all write `.github/workflows/ci.yml` (and `mutation.yml` where shipped), so initializing two languages into one repo silently overwrites the first folder's workflows.
-
-- A `cargo`-capable Rust installation (rustup honored by `rust-toolchain.toml`
-  applies automatically).
-- You know the target directory and the package (or workspace) name.
+- Linux x86_64 for `./gates tools` (the pinned binaries are Linux x86_64
+  assets; the install script refuses elsewhere).
+- `git`, `curl`, `rustup` (it honors `rust-toolchain.toml`), Node.js with
+  npm, and Python 3 with `venv` (markdownlint-cli2, jscpd and yamllint
+  install through them).
+- You know the target directory, the package name, and whether the repo is
+  on GitHub, GitLab, or both.
 
 # Steps
 
-1. Create the repository: `cargo init <name>` (or `cargo init --lib <name>`
-   for a library), then `git init` if cargo has not already done so.
-2. Copy every template from this skill's `templates/` directory into the new
-   repository root:
-   `Cargo.toml.example -> Cargo.toml.example` (leave beside the generated
-   Cargo.toml), `clippy.toml -> clippy.toml`,
-   `rust-toolchain.toml -> rust-toolchain.toml`,
-   `rustfmt.toml -> rustfmt.toml`, `ci.yml -> .github/workflows/ci.yml`,
-   `run-gates.sh -> run-gates.sh` (then `chmod +x run-gates.sh`),
-   `effective-lines-gate.sh -> effective-lines-gate.sh` (then
-   `chmod +x effective-lines-gate.sh`),
-   `mutation.yml -> .github/workflows/mutation.yml`,
-   `deny.toml -> deny.toml`, `lychee.toml -> lychee.toml`,
-   `AGENTS.md.example -> AGENTS.md`, and the shared hygiene copies
-   (`.typos.toml`, `.markdownlint-cli2.jsonc`, `.gitleaks.toml`,
-   `.jscpd.json`, `.yamllint.yaml`) -> repository root, all byte-identical.
-   Use the contents of `Cargo.toml.example` to merge its `[workspace.lints]`
-   table into the new `Cargo.toml` (do not overwrite the generated `[package]`
-   block; keep the `[lints] workspace = true` wiring from the example), and
-   keep `Cargo.toml.example` as documentation of the table's shape.
-3. Merge the comment rules from `AGENTS.md.example` into the new repo's
-   `AGENTS.md` as its "Comment and doc-comment rules" section (adapt the
-   last rule's domain mention to the project's).
-4. `rustup component add llvm-tools-preview` (first coverage run needs it;
-   rust-toolchain.toml also requests it).
-5. Run every gate and make each one pass or fail for a known, acceptable
-   reason:
-   - `cargo fmt --all -- --check`
-   - `cargo clippy --workspace --all-targets -- -D warnings`
-   - `RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps`
-   - `cargo test --workspace`
-   - `cargo llvm-cov --workspace --fail-under-lines 95 --fail-under-regions 95 --fail-under-functions 95`
-   - `cargo deny check advisories`
-   - `cargo deny check licenses`
-   - `cargo deny check bans` (the three supply-chain policy checks over the
-      copied `deny.toml`; a stale advisory database fails the run)
-   - `cargo shear --deny-warnings`
-   - `cargo install --locked --version 0.2.1 arborist-cli && arborist
-      --threshold 15 --exceeds-only --gitignore --languages rust .` — any
-      function above cognitive complexity 15 fails
-   - `./effective-lines-gate.sh` (any file above 1000 effective lines fails)
-   - the TODO policy grep as shipped in ci.yml: `rc=0; git grep --untracked
-      --no-recurse-submodules -nE "TODO|FIXME" -- "*.rs" || rc=$?;
-      test "$rc" -eq 1` — a marker or a scanner failure fails the step; only
-      "no matches" passes (fail-closed)
-   `missing_docs = "deny"` means an undocumented pub item FAILS the build;
-   write the doc or scope a `#[expect(missing_docs, reason = "...")]` —
-   never delete the lint to pass the build. The cognitive gate means an
-   over-threshold function FAILS; split the function — never raise the
-   threshold to pass the build. The effective-lines gate means an
-   over-cap file FAILS; split the file by responsibility — never raise
-   the threshold to pass the build.
-6. Edit the restriction picks in `[workspace.lints.clippy]` to the failure
-   modes this project actually has, one reason per pick; the template ships
-   the crash-and-printer picks common to shipped binaries.
-7. Wire the free coverage badge: the `ci.yml` template already uploads
-   `lcov.info` to Coveralls (the coverallsapp action runs on the built-in GITHUB_TOKEN, free for a public repo).
-   Add to the new repository's README:
-   `![coverage](https://coveralls.io/github/OWNER/REPO/badge.svg?branch=main)`
-   with OWNER/REPO replaced by the GitHub slug, after the first push. No repository secret is needed; for a private repo the owner would
-   add a Coveralls repo token instead.
-8. Commit everything in one bootstrap commit (message style is the repo's
-   choice from here on).
+1. Create the repository: `cargo init --lib <name>` (or `cargo init <name>`
+   for a binary). Fill the `[package]` metadata clippy's `cargo` group
+   checks: `description`, `license`, `repository`, `readme`, `keywords`,
+   `categories`.
+2. Run full-lint's installer from the repository root. It pins the newest
+   `v*` tag's commit (main while no tag exists), writes `./gates`, the CI
+   files and `rust-toolchain.toml`, and adds the managed
+   `[workspace.lints]` block and `[lints] workspace = true` to Cargo.toml:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
+   ```
+
+   It picks GitHub or GitLab from the origin remote; pass
+   `bash -s -- --gitlab`, or `--github --gitlab` for both, when there is no
+   remote yet. `--ref <tag|branch|commit>` pins another version. On GitHub
+   it writes `.github/workflows/full-lint.yml` and
+   `full-lint-mutation.yml`; on GitLab, a `.gitlab-ci.yml` include with its
+   `integrity` hash.
+3. A crate whose build links system libraries passes them to the code job
+   in `full-lint.yml` (`with: apt-packages: "<packages>"`); rust/README.md
+   lists the other inputs.
+4. Edit neither managed file by hand except to add a line with a trailing
+   `# exception: <reason>`; a changed or removed canonical line fails
+   `sync-check`.
+5. `./gates tools`, then `./gates`. Make every gate pass or fail for a
+   known, acceptable reason. `missing_docs = "deny"` means an undocumented
+   pub item FAILS the build: write the doc or scope a
+   `#[expect(missing_docs, reason = "...")]`, never weaken the lint. An
+   over-threshold function or over-cap file FAILS: split it, never raise a
+   threshold. A config the repo must differ on (say, a crate name for
+   `.typos.toml`) goes in a repo file of that name; `./gates` then reports
+   `override: <file> (bundled copy not used)` on every run.
+6. Prove the coverage gate: comment out one test, run
+   `./gates coverage`, and see it fail below 95%; restore the test and see
+   it pass.
+7. Merge the comment rules from full-lint's `rust/AGENTS.md.example` into
+   the new repo's `AGENTS.md` as its "Comment and doc-comment rules"
+   section (adapt the last rule's domain mention to the project's).
+8. Wire the free coverage badge: the reusable workflow uploads
+    `target/lcov.info` to Coveralls on the built-in GITHUB_TOKEN (free for
+    a public repo). Add to the README, after the first push:
+    `![coverage](https://coveralls.io/github/OWNER/REPO/badge.svg?branch=main)`
+    with OWNER/REPO replaced by the GitHub slug.
+9. Commit everything in one bootstrap commit: `gates`, the CI files,
+    Cargo.toml, Cargo.lock, rust-toolchain.toml, the sources, AGENTS.md.
 
 # Gates
 
-- After step 5, ALL twelve commands run green (or a documented, pre-existing
-  decision explains any red).
-- `scripts/verify-sync.sh` in this reference repo still passes: templates
-  must be edits of the canonical files, not independent forks.
-- If step 5's coverage command cannot run (no llvm-tools, or a crate cannot
-  be instrumented), STOP and report the tooling failure; do not proceed with
-  the gate quietly missing.
+- After step 5, `./gates` prints `all gates pass` (or a documented,
+  pre-existing decision explains any red).
+- Step 6 saw the coverage gate fail, then pass.
+- If `./gates tools` or the coverage gate cannot run (no llvm-tools, a
+  crate that cannot be instrumented, a non-Linux machine), STOP and report
+  the tooling failure; do not proceed with a gate quietly missing.
+
+# Upgrading later
+
+Run the installer again (with `--ref` for a specific version). It moves the
+SHA and tag comment in every CI file, updates the GitLab `integrity`,
+refreshes `./gates` and rewrites the managed files. Then run `./gates`.

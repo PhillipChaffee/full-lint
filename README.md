@@ -12,39 +12,150 @@ One folder per language — the strictest setup that stays usable.
 
 **Same guarantees in every folder · every gate proven to fail · refusals with evidence**
 
-[What you get](#-what-you-get) · [How to use it](#-how-to-use-it) · [The languages](#️-the-languages) · [Hygiene gates](#-the-shared-hygiene-gates) · [Adding a language](#-adding-a-language)
+[Quick start](#-quick-start) · [Everyday use](#-everyday-use) · [Changing a default](#️-changing-a-default) · [What it checks](#-what-it-checks) · [Other languages](#️-other-languages)
 
 </div>
 
-## 🎁 What you get
+Strict lint, docs, complexity, coverage and repo-hygiene gates for a
+project, pinned to one full-lint commit. Your repo keeps a 39-line `./gates`
+script and a CI file; the gates, tool versions and default configs stay
+here.
 
-Every folder ships:
+## 🚀 Quick start
 
-- 🚦 **Coverage gate** — fails below 95%.
-  - ✅ Free Coveralls badge.
-- 🧹 **Linting + type checking** — the language's strictest:
-  - 📚 Doc comment substance.
-  - 🧠 Cognitive complexity ≤ 15.
-  - 📏 File length.
-  - 📦 Unused deps, import layers, lockfiles, TODOs.
-  - 🚫 Deny when allowed.
-  - 🏷️ Reason on every rule.
-- 📌 **Pinned tools** — CI matches the README.
-- 🧾 **Refusals** — evidence-backed, never silent.
+In a Rust repository (GitHub or GitLab):
 
-## 🧭 How to use it
+```bash
+curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
+```
 
-Starting a new project in one of the five languages:
+```text
+init: wrote .github/workflows/full-lint.yml
+init: wrote .github/workflows/full-lint-mutation.yml
+init: wrote gates
+sync: wrote Cargo.toml
+sync: wrote rust-toolchain.toml
+```
 
-1. Read the folder's README first — it states what is enforced, and why.
-2. Install the skills: `scripts/install-skills.sh` copies each
-   `init-<lang>-repo` skill into `~/.agents/skills/`.
-3. Run the skill in your new repo — it writes the configs and the gate
-   scripts.
+Then install the tools, run the gates, and commit:
 
-## 🗂️ The languages
+```bash
+./gates tools
+```
 
-Code gates only — details and reasoning live in each folder's README.
+```bash
+./gates
+```
+
+```bash
+git add -A && git commit -m "Adopt full-lint"
+```
+
+That is the whole setup. CI runs the same `./gates` you run locally.
+
+| the installer writes | what it is |
+| --- | --- |
+| `gates` | fetches the pinned full-lint commit and runs it |
+| `.github/workflows/full-lint.yml` | calls full-lint's reusable workflow at that commit |
+| `.github/workflows/full-lint-mutation.yml` | nightly mutation testing |
+| `.gitlab-ci.yml` | on GitLab instead: one `include:` with an integrity hash |
+| `Cargo.toml` | a marked block holding the lint tables |
+| `rust-toolchain.toml` | the pinned Rust version |
+
+Options:
+
+```bash
+# pin a specific version (default: the newest v* tag, or main)
+curl -fsSL .../install.sh | bash -s -- --ref v0.4.0
+
+# set up GitLab, or both forges
+curl -fsSL .../install.sh | bash -s -- --gitlab
+curl -fsSL .../install.sh | bash -s -- --github --gitlab
+```
+
+`./gates tools` needs Linux x86_64, `git`, `curl`, `rustup`, Node.js with
+npm, and Python 3.
+
+## 🧰 Everyday use
+
+```bash
+./gates                 # every gate, in parallel
+./gates lint coverage   # only the gates you name
+./gates code            # one group: code or hygiene
+./gates --serial        # one at a time, with live output
+./gates fix             # apply the formatters
+./gates list            # every gate and the command it runs
+```
+
+**Upgrading** is the install command again. It moves every pin to the new
+commit and rewrites the managed files:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
+```
+
+## 🎛️ Changing a default
+
+**Tool configs.** Put a file with the tool's usual name in your repo and it
+replaces full-lint's copy. Every run reports it, so an override is never
+silent:
+
+```toml
+# .typos.toml
+[default.extend-words]
+mitex = "mitex"
+```
+
+```text
+override: .typos.toml (bundled copy not used)
+```
+
+This works for `.typos.toml`, `clippy.toml`, `deny.toml`, `lychee.toml`,
+`.jscpd.json`, `.yamllint.yaml`, `.gitleaks.toml` and
+`.markdownlint-cli2.jsonc`.
+
+**Lints.** You can add a lint to the managed block in `Cargo.toml`, with a
+reason. CI passes and shows a warning for each one:
+
+```toml
+redundant_pub_crate = "allow"  # exception: contradicts rustc's unreachable_pub
+```
+
+You cannot lower or remove a standard lint; `./gates` fails if the block
+drifts. For one place in the code that truly cannot meet a lint:
+
+```rust
+#[expect(clippy::unwrap_used, reason = "the regex is a literal checked by a test")]
+```
+
+**System packages or timeouts in CI.** Pass inputs to the workflow:
+
+```yaml
+jobs:
+  full-lint:
+    uses: PhillipChaffee/full-lint/.github/workflows/rust.yml@<commit>
+    with:
+      apt-packages: "libgtk-3-dev libxkbcommon-dev"
+      code-timeout-minutes: 30
+```
+
+## ✅ What it checks
+
+| group | gates |
+| --- | --- |
+| code | clippy (pedantic, nursery, cargo, restriction picks), rustfmt, rustdoc with `missing_docs` denied, cognitive complexity ≤ 15, files ≤ 1000 effective lines, coverage ≥ 95% on lines, regions and functions, `cargo-deny`, unused dependencies |
+| hygiene | spelling, markdown lint, link check, secret scan, copy-paste detection, shellcheck, shfmt, yamllint, actionlint, dependency advisories and licenses, managed-file drift |
+| nightly | mutation testing (`cargo-mutants`) |
+
+Every tool is pinned and checksum-verified. The reasoning behind each gate
+is in [`rust/README.md`](rust/README.md).
+
+## 🗂️ Other languages
+
+Python, TypeScript, Go and shell have the same gates, but still install by
+copying templates into your repo; the one-command install covers Rust
+today. For those, run `scripts/install-skills.sh` and use the folder's
+`init-<lang>-repo` skill.
 
 | folder | lint | types | docs | size gates | coverage | formatter |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,45 +165,8 @@ Code gates only — details and reasoning live in each folder's README.
 | [`go/`](go/) | golangci-lint v2: strict extras | `go vet` + staticcheck | revive `exported` + godoclint | `gocognit` 15, cognitive-only. ≤ 750 effective lines | gate script ≥ 95% | `gofumpt` |
 | [`shell/`](shell/) | shellcheck: default severity + two optional checks | refused: no shell type checker exists | ast-grep header-comment gate; prose checker refused | cognitive refused (omen probed, failed). ≤ 200 effective lines | gate script ≥ 95% (kcov) | `shfmt -d .` via `.editorconfig` |
 
-## 🧼 The shared hygiene gates
-
-Beside the code gates, every folder runs the shared hygiene set:
-
-- spell check + markdown lint
-- secret scan + link check
-- copy-paste detection
-- own-artifact lint (shellcheck, shfmt, yamllint, actionlint)
-- dependency advisories + licenses
-
-All pinned, each with a recorded proof it fails on demand:
-
-- local run — the folder's `run-gates.sh`
-- per-language extras — deptry, vulture, cargo-deny, knip, `go mod tidy -diff`, the rest — in the folder READMEs
-- shell skips advisories + licenses: no lockfile manifest
-- mutation testing nightly where wired (mutmut for python, cargo-mutants for
-  rust), score floors recorded
-- refused after measurement, never gated: coupling dashboards, Halstead,
-  Maintainability Index, NPath
-- refusal notes in `tasks/*/notes/`
-
-## 🗺️ Layout
-
-| path | what it is |
-| --- | --- |
-| `<lang>/README.md` | what is enforced, and the trade-offs |
-| `<lang>/<configs>` | the configs the gates read |
-| `<lang>/init-<lang>-repo/` | the installable skill, with `templates/` byte-copies |
-| `add-language/` | the skill that adds a language |
-| `scripts/verify-sync.sh` | fails on template drift |
-| `scripts/install-skills.sh` | installs the skills |
-| `tasks/*/notes/` | refusal and parity-audit notes |
-
-## ➕ Adding a language
-
-Run the `add-language` skill (`add-language/SKILL.md`): research the
-language, author the folder, validate the gates. It updates the table above.
-The invariant: no folder merges until its coverage gate provably fails a
-build below 95%.
+To add a language, run the `add-language` skill
+(`add-language/SKILL.md`).
 
 ## ⚖️ License
 
