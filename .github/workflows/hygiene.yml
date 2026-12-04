@@ -120,8 +120,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 24
-      - name: Install pinned coverage and mutation tools
-        run: tools/install.sh "${XDG_CACHE_HOME:-$HOME/.cache}/full-lint/tools" cargo-llvm-cov cargo-mutants
+      - name: Install pinned composition contract tools
+        run: |
+          tools_dir="${XDG_CACHE_HOME:-$HOME/.cache}/full-lint/tools"
+          tools/install.sh "$tools_dir" cargo-llvm-cov cargo-mutants shellcheck shfmt
+          echo "$tools_dir/bin" >>"$GITHUB_PATH"
       - name: Exercise coverage and mutation in a child crate
         run: tests/composition-coverage.sh
       - name: Exercise the composed browser package

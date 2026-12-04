@@ -4,6 +4,6 @@
     "lib": ["ES2022", "BROWSER_REALM"],
     "types": []
   },
-  "include": ["**/*.ts"],
+  "include": ["."],
   "exclude": []
 }

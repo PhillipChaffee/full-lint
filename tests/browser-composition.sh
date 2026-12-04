@@ -42,8 +42,33 @@ workflow=.github/workflows/browser-typescript.yml
 test "$(grep -c '^concurrency:' "$workflow")" = 1
 test "$(grep -c '^    concurrency:' "$workflow")" = 0
 for job in test hygiene; do grep -qx "  $job:" "$workflow"; done
+"$root/tests/browser-shell.sh" "$work/browser-gates.sh"
 cd web
 npm ci
+cd ..
+check_workflow() {
+	node "$root/tests/browser-workflow.cjs" "$1" web
+}
+check_workflow "$workflow"
+for gate in 'npm run typecheck' 'jscpd'; do
+	sed "/run: $gate$/d" "$workflow" >"$work/incomplete.yml"
+	if check_workflow "$work/incomplete.yml" >"$work/error" 2>&1; then exit 1; fi
+	grep -F "missing gate" "$work/error" | grep -F "$gate"
+done
+sed 's/working-directory: web/working-directory: ./' "$workflow" >"$work/misplaced.yml"
+if check_workflow "$work/misplaced.yml" >"$work/error" 2>&1; then exit 1; fi
+grep -F 'test working directory for npm ci' "$work/error"
+cd web
+for realm in window worker; do
+	for suffix in tsx mts cts; do
+		echo 'const invalid: number = "bad";' >"src/$realm/unimported.$suffix"
+	done
+	if node_modules/.bin/tsc --noEmit -p "src/$realm" >"$work/error" 2>&1; then exit 1; fi
+	for suffix in tsx mts cts; do
+		grep -F "unimported.$suffix(1," "$work/error" | grep -F TS2322
+		rm "src/$realm/unimported.$suffix"
+	done
+done
 for command in format:check typecheck lint test knip lint:lockfile lint:graph; do
 	npm run "$command"
 done
