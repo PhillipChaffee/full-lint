@@ -5,8 +5,8 @@ was run against a fresh repository initialized from the templates here —
 `npm install` from the exact pins, then all five gates green (100% on all
 four coverage axes) — and the coverage gate was proven to FAIL at 50%
 branches. Pinned tool versions: typescript 6.0.3, eslint 10.10.0 +
-typescript-eslint 8.70.0, eslint-plugin-jsdoc 64.3.8, vitest 5.0.0 +
-@vitest/coverage-v8 5.0.0, prettier 3.9.6 (verified 2026-09, node 24).
+typescript-eslint 8.70.0, eslint-plugin-jsdoc 64.3.8, vitest 5.0.3 +
+@vitest/coverage-v8 5.0.3, prettier 3.9.6 (verified 2026-09, node 24).
 Two dependency notes: `vite` is pinned explicitly in package.json because
 vitest declares it a peer and npm 11.4.x's arborist cannot build the tree
 from that peer chain (`npm install --legacy-peer-deps` then misses it);
