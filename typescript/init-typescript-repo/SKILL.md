@@ -1,105 +1,101 @@
 ---
 name: init-typescript-repo
 description: >-
-  Initializes a new TypeScript repository with the strictest workable
-  enforcement stack: eslint with typescript-eslint's strictTypeChecked typed
-  preset, a hand-picked strict slice of eslint-plugin-jsdoc, eslint core
-  comment rules, a tsconfig.json with strict plus the eight beyond-strict
-  flags, the todo tripwire, prettier, and a CI workflow running the five
-  gates. Vitest coverage thresholds enforce >=95% on lines, functions,
-  branches and statements, and the gate has been proven to fail a build
-  under 95%. Use when the user asks to initialize, bootstrap, or set up a
-  new TypeScript project or repository with strict linting, documentation
-  enforcement, and a code-coverage gate.
+  Initializes a new TypeScript repository that adopts full-lint's strict
+  TypeScript stack by reference to one pinned full-lint commit, not by copying
+  configs: a committed ./gates stub, a caller workflow for full-lint's reusable
+  GitHub workflow (or a GitLab include), and three small files the repo owns
+  (eslint.config.mjs extending full-lint's rules, tsconfig.json,
+  vitest.config.ts). The gates are eslint with typescript-eslint's
+  strictTypeChecked preset plus jsdoc, sonarjs and size rules, tsc with strict
+  plus ten more flags, prettier, vitest coverage at >=95% on lines, functions,
+  branches and statements, knip, lockfile-lint, dependency-cruiser, and the
+  shared hygiene gates, run the same way locally, on GitHub and on GitLab. Use
+  when the user asks to initialize, bootstrap, or set up a new TypeScript
+  project or repository with strict linting, documentation enforcement, and a
+  code-coverage gate.
 ---
 
 # Initialize a strict TypeScript repository
 
-Sets up a brand-new TypeScript repository so that `tsc --noEmit` fails on
-any of the strict-plus-eight compiler flags, `eslint .` fails on an
-undocumented export, a doc comment that restates the signature, or a comment
-that announces unfinished work, and `npm test` fails below 95% on any of the
-four coverage axes. Read this repo's `typescript/README.md` for the
-reasoning behind every piece; the steps below assume that reasoning and only
-record the work.
+Sets up a brand-new TypeScript repository so that `./gates` runs full-lint's
+TypeScript gates at one pinned full-lint commit. The repo copies none of
+full-lint's lint toolchain or rules; they arrive with the pin. Read
+full-lint's `typescript/README.md` for the reasoning behind every piece; the
+steps below assume that reasoning and only record the work.
 
 # Preconditions
 
-One repository, one language: the init skills all write `.github/workflows/ci.yml` (and `mutation.yml` where shipped), so initializing two languages into one repo silently overwrites the first folder's workflows.
-
-- Node 22 or newer (`node --version`; the engines floor in the template) and
-  a working `npm` with network access to the registry.
-- You know the target directory and the package name (kebab-case).
+- Linux x86_64 for `./gates tools` (the pinned hygiene binaries are Linux
+  x86_64 assets; the install script refuses elsewhere).
+- `git`, `curl`, Node 22 or newer with npm and registry access, and Python 3
+  with `venv` (yamllint installs through it).
+- You know the target directory, the package name (kebab-case), and whether
+  the repo is on GitHub, GitLab, or both.
 
 # Steps
 
-1. Create the repository directory, `git init` there, and nothing else: the
-   template carries the manifest, so no `npm init` runs.
-2. Copy every template from this skill's `templates/` directory into the new
-   repository root: `tsconfig.json -> tsconfig.json`,
-   `eslint.config.mjs -> eslint.config.mjs`,
-   `vitest.config.ts -> vitest.config.ts`,
-   `package.json -> package.json`,
-   `.prettierignore -> .prettierignore`,
-   `ci.yml -> .github/workflows/ci.yml`,
-   `run-gates.sh -> run-gates.sh` (then `chmod +x run-gates.sh`),
-   `knip.jsonc -> knip.jsonc`,
-   `.dependency-cruiser.cjs -> .dependency-cruiser.cjs`, `lychee.toml ->
-   lychee.toml`, and the shared hygiene copies (`.typos.toml`,
-   `.markdownlint-cli2.jsonc`, `.gitleaks.toml`, `.jscpd.json`,
-   `.yamllint.yaml`) -> repository root.
-3. Substitute exactly one marked value: package.json's
-   `"name": "rename-this-package"` becomes the project's own kebab-case
-   name. Keep the devDependency pins verbatim — they are exact versions
-   chosen so typescript-eslint supports the pinned typescript (see README),
-   and adding or ranging them re-opens the compatibility question the pin
-   closed.
-4. Write `.gitignore` with `node_modules/`, `dist/`, `coverage/` — one dir
-   per line.
-5. `npm install` to materialize package-lock.json from the exact pins, and
-   commit the lockfile: CI's `npm ci` gate only pins what the lock carries.
-6. Create a minimal gate-conforming skeleton: `src/index.ts` exporting one
+1. Create the repository directory, `git init` there, and write
+   `package.json` with the package's name, `"type": "module"`,
+   `"engines": { "node": ">=22" }` and `"scripts": { "test": "vitest run" }`.
+   Write `.gitignore` with `node_modules/`, `dist/`, `coverage/`.
+2. Run full-lint's installer from the repository root. It pins the newest
+   `v*` tag's commit (main while no tag exists) and writes `./gates`, the CI
+   file, and `eslint.config.mjs`, `tsconfig.json` and `vitest.config.ts`:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
+   ```
+
+   It picks GitHub or GitLab from the origin remote; pass
+   `bash -s -- --gitlab`, or `--github --gitlab` for both, when there is no
+   remote yet. `--ref <tag|branch|commit>` pins another version.
+3. Add what the repo itself runs, pinned exactly, and commit the lockfile:
+
+   ```bash
+   npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript
+   ```
+
+   Add `@types/node` and uncomment `"types": ["node"]` in `tsconfig.json`
+   when the sources use Node APIs. Do not add eslint, prettier, knip or
+   their plugins: `./gates tools` installs full-lint's pinned copies, and a
+   second copy in package.json fails the `unused` gate.
+4. Create a minimal gate-conforming skeleton: `src/index.ts` exporting one
    documented function and `src/index.test.ts` covering every line, branch
-   and function of it. The doc comment must carry a block description (a
-   bare `@param` pair will not pass `jsdoc/require-description`), matching
-   parameter names, and `@param name - description` hyphens. Every tag
-   description must exist (`jsdoc/require-param-description`,
-   `jsdoc/require-returns-description`) and say something
-   (`jsdoc/informative-docs`): a description that only restates the name it
-   describes — `"@param path - The path."`, or a block that verbalizes the
-   function's name — fails. Write one word the signature cannot
-   (`"@param path - The module specifier the name is parsed out of."`).
-   Templates for
-   these two files are NOT shipped: write them fresh, because the coverage
-   gate only stays honest when the skeleton is the project's own.
-7. Run every gate and make each one pass or fail for a known, acceptable
-   reason, in this order:
-   - `npm run format:check`
-   - `npm run typecheck`
-   - `npm run lint`
-   - `npm test` (the 95% × 4 axes gate: fails under 95% on lines, functions, branches, or statements)
-   - `npm run knip` (the dependency-hygiene gate; config in `knip.jsonc`)
-   - `npm run lint:lockfile` (the lockfile policy gate)
-   - `npm run lint:graph` (the dependency-cruiser layer/cycle gate)
-   `jsdoc/require-description` means an undocumented exported function
-   FAILS the build; write the doc — never delete the rule to pass the
-   build. The coverage FAIL output names the axis and the aggregate; fix
-   the tests, not the thresholds.
-8. Wire the free coverage badge: the `ci.yml` template already uploads
-   coverage/lcov.info to Coveralls (`coverallsapp/github-action@v2` runs
-   on the built-in GITHUB_TOKEN, free for a public repo). Add to the new repository's README:
+   and function of it. The doc comment must carry a block description, matching
+   parameter names, and `@param name - description` hyphens, and every tag
+   description must say something the signature does not
+   (`jsdoc/informative-docs`). Write these two files fresh: the coverage gate
+   only stays honest when the skeleton is the project's own.
+5. `./gates tools`, then `./gates`. Make every gate pass or fail for a
+   known, acceptable reason. An undocumented exported function FAILS the
+   build: write the doc, never turn the rule off. A rule the repo truly
+   cannot meet is changed in `eslint.config.mjs` after the `...fullLint`
+   spread, on a line ending `// exception: <reason>`; without the marker the
+   `lint-floor` gate fails. A config the repo must differ on (`knip.jsonc`
+   for a second entry point, `.typos.toml` for a project word) goes in a repo
+   file of that name; `./gates` then reports `override: <file>` on every run.
+6. Prove the coverage gate: comment out one test, run `./gates coverage`,
+   and see it fail below 95%; restore the test and see it pass.
+7. Wire the free coverage badge: the reusable workflow uploads
+   `coverage/lcov.info` to Coveralls on the built-in GITHUB_TOKEN (free for
+   a public repo). Add to the README, after the first push:
    `![coverage](https://coveralls.io/github/OWNER/REPO/badge.svg?branch=main)`
-   with OWNER/REPO replaced by the GitHub slug, after the first push. No repository secret is needed; a private repo would add a Coveralls
-   repo token instead.
-9. Commit everything in one bootstrap commit (message style is the repo's
-   choice from here on).
+   with OWNER/REPO replaced by the GitHub slug.
+8. Commit everything in one bootstrap commit: `gates`, the CI file,
+   `package.json`, `package-lock.json`, the three config files, the sources.
 
 # Gates
 
-- After step 7, ALL seven commands run green (or a documented, pre-existing
-  decision explains any red), and `npm test` exits 0 at 100% on the
-  skeleton.
-- `scripts/verify-sync.sh` in this reference repo still passes: templates
-  must be edits of the canonical files, not independent forks.
-- If `npm install` cannot fetch dependencies or vitest cannot run, STOP and
-  report the tooling failure; do not proceed with the gate quietly missing.
+- After step 5, `./gates` prints `all gates pass` (or a documented,
+  pre-existing decision explains any red).
+- Step 6 saw the coverage gate fail, then pass.
+- If `./gates tools` or `npm install` cannot fetch, or vitest cannot run,
+  STOP and report the tooling failure; do not proceed with a gate quietly
+  missing.
+
+# Upgrading later
+
+Run the installer again (with `--ref` for a specific version). It moves the
+SHA and tag comment in every CI file, updates the GitLab `integrity` and
+refreshes `./gates`. Then run `./gates tools` and `./gates`.

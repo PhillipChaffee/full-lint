@@ -128,6 +128,24 @@ printf 'include:\n  - local: ci/build.yml\n' >"$work/repo/.gitlab-ci.yml"
 run_install "an existing include list is not rewritten" 1 'already has an include: list' --ref "$a" --gitlab
 expect "the file is untouched" test "$(wc -l <"$work/repo/.gitlab-ci.yml")" -eq 2
 
+# TypeScript: read from package.json, three small files scaffolded, an
+# existing one kept, and no mutation workflow because none is shipped.
+rm -rf "$work/repo"
+mkdir -p "$work/repo"
+git -C "$work/repo" init -q
+printf '{ "name": "demo", "version": "0.0.0", "type": "module" }\n' >"$work/repo/package.json"
+printf '// mine\n' >"$work/repo/vitest.config.ts"
+run_install "a package.json repo is set up as TypeScript" 0 'init: wrote eslint.config.mjs' --ref "$a"
+expect "the workflow calls the TypeScript gates" grep -q "workflows/typescript.yml@$a\$" .github/workflows/full-lint.yml
+expect "no mutation workflow without a mutation gate" test ! -e .github/workflows/full-lint-mutation.yml
+expect "tsconfig.json is scaffolded" grep -q '"strict": true' tsconfig.json
+expect "an existing config is kept" test "$(cat "$work/repo/vitest.config.ts")" = "// mine"
+expect "the next step names the test runner" grep -q 'npm install --save-dev --save-exact vitest' <<<"$out"
+expect "the TypeScript repo passes sync-check" ./gates sync --check
+git -C "$work/repo" remote add origin https://gitlab.com/someone/demo.git
+run_install "the GitLab include names the TypeScript entry point" 0 'init: wrote .gitlab-ci.yml' --ref "$a" --gitlab
+expect "its integrity is the TypeScript file's" grep -qF "integrity: sha256-$(openssl dgst -sha256 -binary "$root/gitlab/typescript.yml" | base64)" .gitlab-ci.yml
+
 # A bare repo with a fake full-lint stands in for github.com: v0.9.0 is a
 # lightweight tag, v0.10.0 an annotated one, so the newest tag is the one
 # whose commit is on the peeled line.

@@ -32,8 +32,8 @@ export default defineConfig(
     extends: [tseslint.configs.strictTypeChecked], // The strict preset WITH type information; the `.js` congeners stay core-recommended so the tool configs here are not out-of-project files for typed lint
     languageOptions: {
       parserOptions: {
-        projectService: true, // Typed linting against the tsconfig in this repo (verified shape, typescript-eslint "getting started/typed linting")
-        tsconfigRootDir: import.meta.dirname,
+        projectService: true, // Typed linting against the tsconfig in the linted repo (verified shape, typescript-eslint "getting started/typed linting")
+        tsconfigRootDir: process.cwd(), // This file is imported from full-lint's checkout, so its own directory is not the linted repo; ./gates runs from the repo root
       },
     },
   },

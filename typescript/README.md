@@ -1,19 +1,66 @@
 # typescript/ — the TypeScript strict baseline
 
-The stack below is worked, not theoretical: every command in this folder
-was run against a fresh repository initialized from the templates here —
-`npm install` from the exact pins, then all five gates green (100% on all
-four coverage axes) — and the coverage gate was proven to FAIL at 50%
-branches. Pinned tool versions: typescript 6.0.3, eslint 10.10.0 +
-typescript-eslint 8.70.0, eslint-plugin-jsdoc 64.3.8, vitest 5.0.3 +
-@vitest/coverage-v8 5.0.3, prettier 3.9.6 (verified 2026-09, node 24).
-Two dependency notes: `vite` is pinned explicitly in package.json because
-vitest declares it a peer and npm 11.4.x's arborist cannot build the tree
-from that peer chain (`npm install --legacy-peer-deps` then misses it);
-knip ignores it for the same reason (`knip.jsonc`). And
-`eslint-plugin-jsdoc` 64.3.8 declares a node engines range that excludes
-node 24.3.0 at the patch level — npm only warns (EBADENGINE), no gate runs
-`--engine-strict`, and every gate runs green on node 24 anyway.
+The stack below is worked, not theoretical: every gate in this folder was
+run against a real published package (PhillipChaffee/skill-evals, 547
+modules), and the coverage gate was proven to fail when its threshold was
+raised above the measured coverage. Pinned tool versions: typescript 6.0.3,
+eslint 10.10.0 + typescript-eslint 8.70.0, eslint-plugin-jsdoc 64.3.8,
+prettier 3.9.6, knip 6.35.1, dependency-cruiser 18.3.1, lockfile-lint
+5.0.1 (node 24; 22 is the floor).
+
+## How a repo adopts it
+
+A TypeScript repo references this folder at a pinned full-lint commit
+instead of copying it. In the repo:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
+```
+
+That writes the `./gates` stub, the CI file that pins the commit
+(`.github/workflows/full-lint.yml`, or a `.gitlab-ci.yml` include), and
+three small files when the repo has none: `eslint.config.mjs`,
+`tsconfig.json` and `vitest.config.ts`. An existing file is kept.
+
+Two installs meet in a run:
+
+- **full-lint's toolchain**: eslint and its plugins, tsc, prettier, knip,
+  dependency-cruiser and lockfile-lint. `./gates tools` installs it with
+  `npm ci --ignore-scripts` against this folder's `package-lock.json`, into
+  `~/.cache/full-lint/tools/typescript/<lockfile digest>`. The repo lists
+  none of these in its own package.json.
+- **the repo's own `node_modules`**: vitest and `@vitest/coverage-v8`,
+  because the test files import vitest, plus `typescript` when the repo
+  builds with it. `npm ci` installs them, as before.
+
+What the repo keeps, and how the floor holds for each:
+
+| file | what is in it | how the floor holds |
+| --- | --- | --- |
+| `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless its line carries `// exception: <reason>`, and then CI warns |
+| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file |
+| `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
+| `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
+
+`eslint.config.mjs` imports the rules through
+`./node_modules/.full-lint`, a link `./gates` keeps pointing at the pinned
+commit's `typescript/` folder. It is a plain relative import, so an editor's
+ESLint extension follows it once `./gates` has run. Only eslint needs the
+link: the build and `npm test` work on a checkout where `./gates` never ran.
+
+```bash
+./gates                 # every gate, in parallel
+./gates code            # format types lint lint-floor coverage unused lockfile dependency-graph
+./gates hygiene         # the shared hygiene gates, bidi-hygiene, sync-check
+./gates lint coverage   # any gates by name
+./gates fix             # prettier --write, eslint --fix, shfmt -w
+./gates tools           # install the pinned tools (or: tools code|hygiene)
+```
+
+There is no managed block as in rust/: nothing in a TypeScript repo has to
+equal a canonical copy byte for byte, because every floor above is enforced
+when the gate runs. `sync-check` still fails when the CI pins disagree or
+the `./gates` stub is stale.
 
 ## What is enforced
 
@@ -107,7 +154,7 @@ bundlers and vitest do.
 typescript is pinned to 6.0.3 exactly: typescript-eslint documents support
 for `>=4.8.4 <6.1.0`, and TypeScript 7 (the native rewrite) is outside that
 window. Bumping is a deliberate change: raise the pin, run
-`npm run typecheck && npm run lint`, fix what fell over in the same
+`./gates types lint`, fix what fell over in the same
 commit — the rust folder's toolchain-bump policy, transposed.
 
 ### Documentation & comments — jsdoc rules + prose policy
@@ -161,7 +208,7 @@ a verbalization of the name. Whether the sentence is the right one stays
 review's job.
 
 THE GATE IS TESTED, both sides, on the init-skill skeleton shape (clean
-file exits 0; each seeded hole fails `npm run lint` with the rule name):
+file exits 0; each seeded hole fails `./gates lint` with the rule name):
 
 ```text
 1:1  error  This description only repeats the name it describes      jsdoc/informative-docs
@@ -188,7 +235,7 @@ Machine (eslint core comment rules):
 "test": "vitest run --coverage"
 ```
 
-`vitest.config.ts` sets `coverage.thresholds` at 95 on **lines,
+The `coverage` gate passes `--coverage.thresholds.*=95` to vitest on **lines,
 functions, branches and statements** — the run fails under 95 on any of
 the four axes. Provider is `v8` (default; since vitest's AST-aware
 remapping its accuracy matches istanbul). `coverage.include` names `src`
@@ -213,7 +260,7 @@ Coveralls upload shows the real number instead of going badge-less.
 
 ### Hygiene — spell check (typos)
 
-`typos` checks every file for misspellings (typos 1.50.1, pinned in ci.yml;
+`typos` checks every file for misspellings (typos 1.50.1, pinned in tools/install.sh;
 configuration in the repo-root `.typos.toml`).
 
 ```bash
@@ -356,8 +403,8 @@ sha512 (lockfile-lint validates the strongest type), and empty hostnames
 are rejected (`--empty-hostname false` — stricter than the default).
 
 ```bash
-npm run knip
-npm run lint:lockfile
+./gates unused
+./gates lockfile
 ```
 
 Remedy: remove the dead export or file, import the dependency where the
@@ -389,7 +436,7 @@ import the entry point (src/index.ts is the outbound edge of the package,
 not a layer below the shipped code).
 
 ```bash
-npm run lint:graph
+./gates dependency-graph
 ```
 
 Remedy: break the cycle by extracting the shared shape, import the orphan
@@ -477,18 +524,19 @@ repository's README.
 ## Commands
 
 ```bash
-./run-gates.sh             # run every gate below, in parallel
-npm ci                   # deterministic install against the committed lockfile
-npm run format:check     # prettier --check .             — format gate
-npm run typecheck        # tsc --noEmit                   — type gate (strict + the 8 flags)
-npm run lint             # eslint .                       — lint gate (errors only, no warns)
-npm test                 # vitest run --coverage           — the 95% gate, four axes
+npm ci                   # the repo's own install: vitest and what the sources import
+./gates tools            # full-lint's pinned toolchain and hygiene tools
+./gates                  # every gate, in parallel
+./gates format           # prettier --check .
+./gates types            # tsc --noEmit, strict + the 10 flags on the command line
+./gates lint lint-floor  # eslint ., then the check that no full-lint rule was lowered
+./gates coverage         # vitest run with the four 95% thresholds
 ```
 
-CI (`.github/workflows/ci.yml`) runs exactly these commands in this order,
-after `npm ci`, on node 24 with actions/setup-node@v4.
+The reusable workflow (`.github/workflows/typescript.yml`) and the GitLab
+include (`gitlab/typescript.yml`) run `npm ci`, `./gates tools code` and
+`./gates code` in one job and `./gates hygiene` in another, on node 24.
 
-Runner-CI parity: 19 runner entries <-> 19 CI gate steps (7 language gates including knip, lockfile-lint, and dependency-cruiser + 12 hygiene steps; the tool installs are not gates). The runner deliberately
 The runner carries no mutation gate: StrykerJS is a
 documented refusal at this pin (see the accepted-gaps section), so nothing
 nightly exists to exclude.
@@ -563,10 +611,9 @@ each entry names what changes the answer.
 
 ## The init skill
 
-`init-typescript-repo/` initializes a new TypeScript repository with all of
-this. Install: `scripts/install-skills.sh` (or copy the folder to
-`~/.agents/skills/`). The templates are byte-identical copies —
-`scripts/verify-sync.sh` fails if they drift.
+`init-typescript-repo/` walks a new TypeScript repository through the
+install command above and the first green run. Install:
+`scripts/install-skills.sh` (or copy the folder to `~/.agents/skills/`).
 
 ## Sources for the verified shapes
 

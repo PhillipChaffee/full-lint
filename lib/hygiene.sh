@@ -62,13 +62,21 @@ license_allow='MIT,Apache-2.0,ISC,BSD-3-Clause,BSD-2-Clause,MPL-2.0,PSF-2.0,Unic
 # so the scan ignores the packages <lang>/gates.sh lists as
 # "<ecosystem> <name>" lines; a repo's own osv-scanner.toml stays in force.
 license_check() {
-	local config rc=0 ecosystem name
+	local config rc=0 own ecosystem name
+	own="$(lang_own_packages)"
+	# With nothing to add, osv-scanner finds each osv-scanner.toml beside
+	# the lockfile it covers (a docs site's own, say); --config would
+	# replace them all with one file.
+	if [[ -z "$own" ]]; then
+		osv_scan --licenses="$license_allow"
+		return
+	fi
 	config="$(mktemp)"
 	{
 		[[ -f osv-scanner.toml ]] && cat osv-scanner.toml
-		lang_own_packages | while read -r ecosystem name; do
+		while read -r ecosystem name; do
 			printf '\n[[PackageOverrides]]\nname = "%s"\necosystem = "%s"\nlicense.ignore = true\nreason = "built by this repository, not a dependency"\n' "$name" "$ecosystem"
-		done
+		done <<<"$own"
 	} >"$config"
 	osv_scan --config "$config" --licenses="$license_allow" || rc=$?
 	rm -f "$config"
@@ -81,7 +89,7 @@ license_check() {
 # shellcheck disable=SC2016
 register_hygiene() {
 	gate hygiene spell-check 'typos --config "$(cfg .typos.toml)"'
-	gate hygiene markdown-lint 'markdownlint-cli2 --config "$(cfg .markdownlint-cli2.jsonc)" "**/*.md" "#target"'
+	gate hygiene markdown-lint 'markdownlint-cli2 --config "$(cfg .markdownlint-cli2.jsonc)" "**/*.md" "#target" "#node_modules"'
 	gate hygiene link-check 'lychee --no-progress --config "$(cfg lychee.toml)" .'
 	gate hygiene secret-scan 'gitleaks detect --source . --redact --config "$(cfg .gitleaks.toml)"'
 	gate hygiene duplication 'jscpd --config "$(cfg .jscpd.json)" .'

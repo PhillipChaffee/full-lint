@@ -30,6 +30,8 @@ jobs:
         run: tests/install.sh
       - name: Rust gate scope self-test (tests/rust-gates.sh)
         run: tests/rust-gates.sh
+      - name: TypeScript gates self-test (tests/typescript-gates.sh)
+        run: tests/typescript-gates.sh
       - name: Install pinned hygiene tools
         run: |
           # Pinned hygiene tools: one download per tool, no installer actions.

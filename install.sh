@@ -17,7 +17,7 @@ usage() {
 	cat <<'USAGE'
 usage: install.sh [language] [--ref <tag|branch|commit>] [--github] [--gitlab]
 
-  language   rust (default: read from the repository's files)
+  language   rust or typescript (default: read from the repository's files)
   --ref      the full-lint version to pin (default: the newest v* tag, or
              main while no tag exists)
   --github   write the GitHub workflows   } default: read from the origin
@@ -60,8 +60,10 @@ cd "$top"
 if [[ -z "$lang" ]]; then
 	if [[ -f Cargo.toml ]]; then
 		lang=rust
+	elif [[ -f package.json ]]; then
+		lang=typescript
 	else
-		echo "install: no Cargo.toml here, so the language is unknown; name it: install.sh <language>" >&2
+		echo "install: no Cargo.toml or package.json here, so the language is unknown; name it: install.sh <language>" >&2
 		exit 2
 	fi
 fi
