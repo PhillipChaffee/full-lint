@@ -1,0 +1,101 @@
+"""Install the browser profile in a Rust consumer, preserving its root and history."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+
+TEMPLATES = Path(__file__).resolve().parent / "templates"
+
+
+def environment_config(lib: str) -> str:
+    """Keep each browser realm's globals within its own source subtree."""
+    return (TEMPLATES / "tsconfig.realm.json").read_text().replace("BROWSER_REALM", lib)
+
+
+def install(root: Path, directory: str, name: str) -> None:
+    """Derive the browser package and its complete CI jobs from canonical templates."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9/-]*", directory) or "//" in directory:
+        raise ValueError("use a relative package path of lowercase directory names")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+        raise ValueError("expected a kebab-case npm package name")
+    package = root / directory
+    if not package.resolve().is_relative_to(root):
+        raise ValueError("package directory escapes the worktree")
+    files = {}
+    for filename in ("eslint.config.mjs", "vitest.config.ts", ".prettierignore"):
+        files[package / filename] = (TEMPLATES / filename).read_text()
+    manifest = json.loads((TEMPLATES / "package.json").read_text())
+    manifest["name"] = name
+    manifest["scripts"]["typecheck"] = " && ".join(
+        f"tsc --noEmit -p {project}" for project in (
+            ".", "src/window", "src/worker"
+        )
+    )
+    files[package / "package.json"] = json.dumps(manifest, indent=2) + "\n"
+    lock = json.loads((TEMPLATES.parents[1] / "package-lock.json").read_text())
+    lock["name"] = lock["packages"][""]["name"] = name
+    files[package / "package-lock.json"] = json.dumps(lock, indent=2) + "\n"
+    files[package / "tsconfig.json"] = (TEMPLATES / "tsconfig.json").read_text().replace(
+        '["src", "vitest.config.ts"]', '["src", "vitest.config.ts"],\n  "exclude": ["src/window", "src/worker"]'
+    )
+    for realm, lib in (("window", "DOM"), ("worker", "WebWorker")):
+        files[package / "src" / realm / "tsconfig.json"] = environment_config(lib)
+    entries = ["src/window/index.ts", "src/worker/index.ts"]
+    files[package / "knip.jsonc"] = (TEMPLATES / "knip.jsonc").read_text().replace(
+        '"src/index.ts"', ", ".join(map(json.dumps, entries))
+    )
+    entry_pattern = r"^src/(window|worker)/index\\.ts$"
+    files[package / ".dependency-cruiser.cjs"] = (
+        (TEMPLATES / ".dependency-cruiser.cjs").read_text()
+        .replace(r"^src/index\\.ts$", entry_pattern)
+        .replace(r'pathNot: ["node_modules", "\\.d\\.ts$"],',
+                 f'pathNot: [\n          "{entry_pattern}",\n          "node_modules",\n'
+                 + r'          "\\.d\\.ts$",'
+                 + '\n        ],')
+        .replace('pathNot: ["node_modules"]', r'pathNot: ["node_modules", "\\.test\\.ts$"]')
+    )
+    workflow = (TEMPLATES / "ci.yml").read_text().replace("name: CI", "name: Browser TypeScript")
+    workflow = workflow.replace("  test:\n", f"  test:\n    defaults:\n      run:\n        working-directory: {directory}\n")
+    workflow = workflow.replace("          cache: npm", f"          cache: npm\n          cache-dependency-path: {directory}/package-lock.json")
+    # Rust's shared gate derives first-party package names from the workspace lock.
+    # Its registry allowlist and scanner pins match the standalone TS profile.
+    workflow = re.sub(r"run: osv-scanner scan -r \. --licenses=.*", "run: ./gates license-check", workflow)
+    markdown = "git ls-files -z --cached --others --exclude-standard -- '*.md' | xargs -0 -r markdownlint-cli2 --no-globs --"
+    workflow = workflow.replace('markdownlint-cli2 "**/*.md"', markdown)
+    runner = (TEMPLATES / "run-gates.sh").read_text()
+    runner = re.sub(r'^add "markdown-lint" .*$', lambda _: f'add "markdown-lint" "{markdown}"',
+                    runner, flags=re.MULTILINE)
+    runner = runner.replace('"npm run ', f'"npm --prefix {directory} run ')
+    runner = runner.replace('"npm test"', f'"npm --prefix {directory} test"')
+    runner = re.sub(r'^add "license-check" .*$', 'add "license-check" "./gates license-check"',
+                    runner, flags=re.MULTILINE)
+    files[root / "browser-gates.sh"] = runner
+    files[root / ".github/workflows/browser-typescript.yml"] = workflow.replace(
+        "file: coverage/lcov.info", f"file: {directory}/coverage/lcov.info"
+    )
+    files[package / ".gitignore"] = "node_modules/\ndist/\ncoverage/\n"
+    for shared in (".typos.toml", ".markdownlint-cli2.jsonc", ".gitleaks.toml",
+                   ".jscpd.json", ".yamllint.yaml", "lychee.toml"):
+        if not (root / shared).exists():
+            files[root / shared] = (TEMPLATES / shared).read_text()
+    for path, content in files.items():
+        if not path.resolve().is_relative_to(root):
+            raise ValueError(f"generated path escapes the worktree: {path}")
+        if path.exists() and path.read_text() != content:
+            raise ValueError(f"existing file differs from generated profile: {path}")
+    for path, content in files.items():
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+    (root / "browser-gates.sh").chmod(0o755)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory")
+    parser.add_argument("package_name")
+    args = parser.parse_args()
+    worktree = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True)
+    install(Path(worktree.strip()).resolve(), args.directory, args.package_name)

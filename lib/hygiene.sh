@@ -81,7 +81,7 @@ license_check() {
 # shellcheck disable=SC2016
 register_hygiene() {
 	gate hygiene spell-check 'typos --config "$(cfg .typos.toml)"'
-	gate hygiene markdown-lint 'markdownlint-cli2 --config "$(cfg .markdownlint-cli2.jsonc)" "**/*.md" "#target"'
+	gate hygiene markdown-lint 'git ls-files -z --cached --others --exclude-standard -- "*.md" ":(exclude)target/**" | xargs -0 -r markdownlint-cli2 --config "$(cfg .markdownlint-cli2.jsonc)" --no-globs --'
 	gate hygiene link-check 'lychee --no-progress --config "$(cfg lychee.toml)" .'
 	gate hygiene secret-scan 'gitleaks detect --source . --redact --config "$(cfg .gitleaks.toml)"'
 	gate hygiene duplication 'jscpd --config "$(cfg .jscpd.json)" .'

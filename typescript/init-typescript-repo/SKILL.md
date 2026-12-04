@@ -25,11 +25,33 @@ record the work.
 
 # Preconditions
 
-One repository, one language: the init skills all write `.github/workflows/ci.yml` (and `mutation.yml` where shipped), so initializing two languages into one repo silently overwrites the first folder's workflows.
+For a standalone TypeScript repository, use the steps below. A Rust repository
+with browser glue uses the nested profile in the next section.
 
 - Node 22 or newer (`node --version`; the engines floor in the template) and
   a working `npm` with network access to the registry.
 - You know the target directory and the package name (kebab-case).
+
+# Browser package in a Rust workspace
+
+Run the Rust installer at the pinned reference revision first. From the existing
+consumer worktree, run Python 3.11 or newer on the same reference checkout's
+`typescript/init-typescript-repo/browser.py web browser-glue`. The two
+arguments are the nested package directory and npm package name. The installer
+derives the package and lock from this checkout and writes
+`.github/workflows/browser-typescript.yml`. It checks existing generated files
+before writing. Running the same command twice preserves history and content.
+
+Place the actual window and worker entrypoints at `src/window/index.ts` and
+`src/worker/index.ts` inside the package. Put shared, browser-neutral modules
+outside these two directories. Each browser realm has its own strict compiler
+project. Keep the declared runtime entrypoints aligned with knip and
+dependency-cruiser when changing the layout.
+
+Run `npm ci` and the seven commands in step 7 from the package directory.
+The browser workflow runs these in its code job and runs its complete hygiene
+job from the repository root. After installing the pinned tools and npm dependencies,
+run `./browser-gates.sh` and `./gates` at the root to execute both profiles locally.
 
 # Steps
 

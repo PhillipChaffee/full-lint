@@ -28,6 +28,8 @@ jobs:
         run: tests/stub.sh
       - name: Install command self-test (tests/install.sh)
         run: tests/install.sh
+      - name: Rust and browser composition contract
+        run: tests/composition.sh
       - name: Rust gate scope self-test (tests/rust-gates.sh)
         run: tests/rust-gates.sh
       - name: Install pinned hygiene tools
@@ -109,3 +111,18 @@ jobs:
         run: tests/workflow-inputs.sh
       - name: Lockfile integrity (hash-pinned install)
         run: pip install --require-hashes --dry-run -r python/requirements-lock.txt
+
+  browser-composition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: 24
+      - name: Install pinned coverage and mutation tools
+        run: tools/install.sh "${XDG_CACHE_HOME:-$HOME/.cache}/full-lint/tools" cargo-llvm-cov cargo-mutants
+      - name: Exercise coverage and mutation in a child crate
+        run: tests/composition-coverage.sh
+      - name: Exercise the composed browser package
+        run: tests/browser-composition.sh

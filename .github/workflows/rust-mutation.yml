@@ -8,17 +8,42 @@ name: full-lint rust mutation
 
 on:
   workflow_call:
+    inputs:
+      package:
+        description: Mutate this package (defaults to all workspace members).
+        type: string
+      test-package:
+        description: Run this package's tests (defaults to all workspace tests).
+        type: string
+      apt-packages:
+        description: Space-separated system packages required to build and test.
+        type: string
+      timeout-minutes:
+        description: Maximum duration of the mutation job.
+        type: number
+        default: 60
 
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 60  # bounds a hung network gate; GitHub's default is 360
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Install system packages
+        if: inputs.apt-packages != ''
+        env:
+          PACKAGES: ${{ inputs.apt-packages }}
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          sudo apt-get update
+          sudo apt-get install -y -- "${packages[@]}"
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6  # v2
         with:
           cache-directories: ~/.cache/full-lint
       - name: Install cargo-mutants
         run: ./gates tools mutation
       - name: Mutation gate (survivors tolerated, errors fail, floor 85)
+        env:
+          MUTATION_PACKAGE: ${{ inputs.package }}
+          MUTATION_TEST_PACKAGE: ${{ inputs.test-package }}
         run: ./gates mutation
