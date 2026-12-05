@@ -1,0 +1,4 @@
+# GitHub provides this image label for Xcode 27.2. The pinned linter predates it.
+self-hosted-runner:
+  labels:
+    - xcode-27

@@ -1,0 +1,4 @@
+[[target]]
+manifest = "Cargo.toml"
+package = "wasm-coverage-proof"
+features = "complete"

@@ -97,7 +97,7 @@ jobs:
       - name: Dependency advisories (osv-scanner v2.5.1)
         run: osv-scanner scan -r .
       - name: License check (osv-scanner v2.5.1)
-        run: osv-scanner scan -r . --licenses="MIT,Apache-2.0,ISC,BSD-3-Clause,BSD-2-Clause,MPL-2.0,PSF-2.0,Unicode-3.0,Python-2.0,Unlicense,CC0-1.0,0BSD,Apache-1.1,BSD-3-Clause-Clear,LGPL-3.0-only,BlueOak-1.0.0,CC-BY-3.0"
+        run: python3 scripts/reference-licenses.py "MIT,Apache-2.0,ISC,BSD-3-Clause,BSD-2-Clause,MPL-2.0,PSF-2.0,Unicode-3.0,Python-2.0,Unlicense,CC0-1.0,0BSD,Apache-1.1,BSD-3-Clause-Clear,LGPL-3.0-only,BlueOak-1.0.0,CC-BY-3.0"
       - name: Shell lint (shellcheck v0.11.0)
         # consumer/gates and bin/full-lint carry no .sh suffix.
         run: for sh in $(git ls-files "*.sh") consumer/gates bin/full-lint; do shellcheck "$sh"; done
@@ -129,3 +129,12 @@ jobs:
         run: tests/composition-coverage.sh
       - name: Exercise the composed browser package
         run: tests/browser-composition.sh
+      - name: Install the Wasm coverage runner and pinned compiler
+        run: |
+          rustup toolchain install nightly-2026-06-01 --profile minimal --target wasm32-unknown-unknown --component llvm-tools-preview
+          cargo +1.98.0 install --locked --version 0.2.129 wasm-bindgen-cli
+      - name: Exercise Wasm coverage in Chrome
+        run: |
+          CHROMEDRIVER=$(command -v chromedriver)
+          export CHROMEDRIVER
+          tests/wasm-coverage.sh

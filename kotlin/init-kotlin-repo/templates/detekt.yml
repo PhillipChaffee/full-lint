@@ -1,0 +1,19 @@
+build:
+  maxIssues: 0
+config:
+  validation: true
+  warningsAsErrors: true
+comments:
+  UndocumentedPublicClass:
+    active: true
+  UndocumentedPublicFunction:
+    active: true
+  UndocumentedPublicProperty:
+    active: true
+complexity:
+  CognitiveComplexMethod:
+    active: true
+    threshold: 15
+  LargeClass:
+    active: true
+    threshold: 500

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Check the real browser's measured denominators and distinguish infrastructure failures.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+manifest="$root/tests/fixtures/wasm-coverage/Cargo.toml"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+gate() {
+	"$root/rust/wasm-coverage.sh" "$manifest" wasm-coverage-proof "$@"
+}
+if gate >"$work/red" 2>&1; then exit 1; fi
+grep -Fx 'lines: 4/5' "$work/red"
+grep -Fx 'regions: 4/5' "$work/red"
+grep -Fx 'branches: 1/2' "$work/red"
+gate complete >"$work/green" 2>&1 || {
+	cat "$work/green"
+	exit 1
+}
+grep -Fx 'lines: 5/5' "$work/green"
+grep -Fx 'regions: 5/5' "$work/green"
+grep -Fx 'functions: 1/1' "$work/green"
+grep -Fx 'branches: 2/2' "$work/green"
+if CHROMEDRIVER="$work/nonexistent-driver" gate complete >"$work/broken" 2>&1; then exit 1; fi
+grep -F 'nonexistent-driver' "$work/broken"

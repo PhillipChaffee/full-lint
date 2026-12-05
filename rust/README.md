@@ -309,6 +309,39 @@ with one untested function exits 1 under the three-axis gate at
 86.36%/75.00%/86.36% — the gate fails the build under 95% (that is its
 acceptance test).
 
+### Browser Wasm coverage
+
+Commit `full-lint-wasm.toml` at the consumer workspace root to add Wasm
+coverage to every code run. List each package and feature combination.
+
+```toml
+[[target]]
+manifest = "Cargo.toml"
+package = "browser-bridge"
+features = "web"
+```
+
+The reusable Rust workflow installs the coverage-only nightly and runner.
+For local runs, install a matching browser and WebDriver, then run:
+
+```sh
+rustup toolchain install nightly-2026-06-01 --profile minimal --target wasm32-unknown-unknown --component llvm-tools-preview
+cargo +1.98.0 install --locked --version 0.2.129 wasm-bindgen-cli
+./gates wasm-coverage
+```
+
+Lock wasm-bindgen-test 0.3.79. Browser tests declare
+`wasm_bindgen_test_configure!(run_in_browser)`. A separate unit-test binary
+with zero unit tests must link the profiling runtime. The
+`tests/fixtures/wasm-coverage/src/lib.rs` fixture demonstrates this.
+Set `CHROMEDRIVER` to the driver path when selecting Chrome explicitly.
+See the [wasm-bindgen coverage guide](https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/coverage.html).
+
+In headless Chrome, the fixture measured 4/5 lines, 4/5 regions and 1/2
+branches with one arm untested. A second test restored 5/5 lines, 5/5
+regions, 2/2 branches and 1/1 functions. Each measurable axis must reach
+95%. Missing executable coverage and tool failures fail the gate.
+
 ### Tests — mutation testing (cargo-mutants, scheduled nightly)
 
 `cargo-mutants` mutates the workspace source (operators, literals, arm

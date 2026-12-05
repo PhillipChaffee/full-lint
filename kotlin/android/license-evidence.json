@@ -1,0 +1,1334 @@
+{
+  "artifacts": {
+    "com.android.tools.build:apkzlib:9.5.3": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "pom": "com.android.tools.build:apkzlib:9.5.3",
+          "sha256": "30c01e7d0cacbc15688427a0819db0971a03451ba17caf46851fc64710602ee7",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "apkzlib-9.5.3.jar": [
+          "667a2e9dfff56ebd2db44d87459d661858579e9e966365c7ef8f861db3d631b2"
+        ],
+        "apkzlib-9.5.3.pom": [
+          "30c01e7d0cacbc15688427a0819db0971a03451ba17caf46851fc64710602ee7"
+        ]
+      }
+    },
+    "com.android.tools.build:builder:9.5.3": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "pom": "com.android.tools.build:builder:9.5.3",
+          "sha256": "6bfe048504e8cc37b587c2162cab6285e3c30c5c823be0505af1e0083feeb214",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "builder-9.5.3.jar": [
+          "840fdabd493f6245253ac9aa4f9470df2959f5d2335568b52ba41904c69e25e7"
+        ],
+        "builder-9.5.3.module": [
+          "d43fa89635880e76ae945e21f7b7ced26739608fa1565d14242b1c79a7e2cdf7"
+        ]
+      }
+    },
+    "com.android.tools.ddms:ddmlib:32.5.3": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "pom": "com.android.tools.ddms:ddmlib:32.5.3",
+          "sha256": "27a2c1b0a769419681a58f497e6aa9b657ef20eb91d64ffdea329809713b0828",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "ddmlib-32.5.3.jar": [
+          "a816d5bb12077fcb320c949cf46956a83e68fbeb915581863b77f0f252271d65"
+        ],
+        "ddmlib-32.5.3.pom": [
+          "27a2c1b0a769419681a58f497e6aa9b657ef20eb91d64ffdea329809713b0828"
+        ]
+      }
+    },
+    "com.android.tools.utp:gradle-work-action:32.5.3": {
+      "configurations": [
+        "gradle.lockfile:unified-test-platform-gradle-work-action"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "source": "https://dl.google.com/dl/android/maven2/com/android/tools/utp/gradle-work-action/32.5.3/gradle-work-action-32.5.3.pom",
+      "upstream_declarations": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "pom": "com.android.tools.utp:gradle-work-action:32.5.3",
+          "sha256": "c6a5fca1ffaa8db49b36d061d349943cd51db50a7049b2fd7fbf7d412d071ba2",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "gradle-work-action-32.5.3.jar": [
+          "4d9c923d84b1df2be0ac3572b8b66f738cfed443269cdebe558f5446f133ddf3"
+        ],
+        "gradle-work-action-32.5.3.pom": [
+          "c6a5fca1ffaa8db49b36d061d349943cd51db50a7049b2fd7fbf7d412d071ba2"
+        ]
+      }
+    },
+    "com.android.tools:sdk-common:32.5.3": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "source": "https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/32.5.3/sdk-common-32.5.3.pom",
+      "upstream_declarations": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "pom": "com.android.tools:sdk-common:32.5.3",
+          "sha256": "be1e59fa6d91d4be7121f8e6f8734f3602071d0895fde8807b01297e58535076",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "sdk-common-32.5.3.jar": [
+          "1c31ae4dad5fd22d6cabc938cbd24a4842c133cd2452f9daf8ca32489c909b09"
+        ],
+        "sdk-common-32.5.3.pom": [
+          "be1e59fa6d91d4be7121f8e6f8734f3602071d0895fde8807b01297e58535076"
+        ]
+      }
+    },
+    "com.autonomousapps.dependency-analysis:com.autonomousapps.dependency-analysis.gradle.plugin:3.21.0": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "The Apache License, Version 2.0",
+          "pom": "com.autonomousapps.dependency-analysis:com.autonomousapps.dependency-analysis.gradle.plugin:3.21.0",
+          "sha256": "b0957a49bd08170ecaa2ba7e26288ed44c1c907fcdcf33ca2fa7c342c41020d9",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "com.autonomousapps.dependency-analysis.gradle.plugin-3.21.0.pom": [
+          "b0957a49bd08170ecaa2ba7e26288ed44c1c907fcdcf33ca2fa7c342c41020d9"
+        ]
+      }
+    },
+    "com.googlecode.juniversalchardet:juniversalchardet:1.0.3": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "MPL-1.1",
+      "osv_finding": [
+        "MPL-1.1"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Mozilla Public License 1.1 (MPL 1.1)",
+          "pom": "com.googlecode.juniversalchardet:juniversalchardet:1.0.3",
+          "sha256": "7846399b35c7cd642a9b3a000c3e2d62d04eb37a4547b6933cc8b18bcc2f086b",
+          "url": "http://www.mozilla.org/MPL/MPL-1.1.html"
+        }
+      ],
+      "verified_artifacts": {
+        "juniversalchardet-1.0.3.jar": [
+          "757bfe906193b8b651e79dc26cd67d6b55d0770a2cdfb0381591504f779d4a76"
+        ],
+        "juniversalchardet-1.0.3.pom": [
+          "7846399b35c7cd642a9b3a000c3e2d62d04eb37a4547b6933cc8b18bcc2f086b"
+        ]
+      }
+    },
+    "com.sun.activation:all:1.2.1": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "EDL 1.0",
+          "pom": "com.sun.activation:all:1.2.1",
+          "sha256": "360883bf64486ecef161b8f282f6503536dd1a670d53a0a871c8fb20170e6795",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "all-1.2.1.pom": [
+          "360883bf64486ecef161b8f282f6503536dd1a670d53a0a871c8fb20170e6795"
+        ]
+      }
+    },
+    "com.sun.istack:istack-commons-runtime:3.0.8": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.istack:istack-commons:3.0.8",
+          "sha256": "a0f0517e8512f0fbcc7b8295c12f6566a3d0c2d86d655639dc662ef8c0c7ebe5",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "istack-commons-runtime-3.0.8.jar": [
+          "4ffabb06be454a05e4398e20c77fa2b6308d4b88dfbef7ca30a76b5b7d5505ef"
+        ],
+        "istack-commons-runtime-3.0.8.pom": [
+          "c2e014d34cb84ed287d064986c45c305a4124228a7337eccf6c421d14d708f1c"
+        ]
+      }
+    },
+    "com.sun.istack:istack-commons:3.0.8": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.istack:istack-commons:3.0.8",
+          "sha256": "a0f0517e8512f0fbcc7b8295c12f6566a3d0c2d86d655639dc662ef8c0c7ebe5",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "istack-commons-3.0.8.pom": [
+          "a0f0517e8512f0fbcc7b8295c12f6566a3d0c2d86d655639dc662ef8c0c7ebe5"
+        ]
+      }
+    },
+    "com.sun.xml.bind.mvn:jaxb-parent:2.3.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.bind.mvn:jaxb-parent:2.3.2",
+          "sha256": "20dd6dc34ab7549ac40da1d82e92222ec4347ad0ec0cb118ef6c5703bed53a18",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jaxb-parent-2.3.2.pom": [
+          "20dd6dc34ab7549ac40da1d82e92222ec4347ad0ec0cb118ef6c5703bed53a18"
+        ]
+      }
+    },
+    "com.sun.xml.bind.mvn:jaxb-runtime-parent:2.3.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.bind.mvn:jaxb-parent:2.3.2",
+          "sha256": "20dd6dc34ab7549ac40da1d82e92222ec4347ad0ec0cb118ef6c5703bed53a18",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jaxb-runtime-parent-2.3.2.pom": [
+          "b24f8d51f184a68bc1b86d48c0e3cfefeb21a44ede1c5f7303c58ae0488533ec"
+        ]
+      }
+    },
+    "com.sun.xml.bind.mvn:jaxb-txw-parent:2.3.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.bind.mvn:jaxb-parent:2.3.2",
+          "sha256": "20dd6dc34ab7549ac40da1d82e92222ec4347ad0ec0cb118ef6c5703bed53a18",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jaxb-txw-parent-2.3.2.pom": [
+          "b55d3efa9b158f483a30e92c78ccb600f93314733d089eba9b74436f01b314a4"
+        ]
+      }
+    },
+    "com.sun.xml.bind:jaxb-bom-ext:2.3.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v. 2.0",
+          "pom": "org.eclipse.ee4j:project:1.0.5",
+          "sha256": "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6",
+          "url": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt"
+        },
+        {
+          "name": "GNU General Public License, version 2 with the GNU Classpath Exception",
+          "pom": "org.eclipse.ee4j:project:1.0.5",
+          "sha256": "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6",
+          "url": "https://www.gnu.org/software/classpath/license.html"
+        }
+      ],
+      "verified_artifacts": {
+        "jaxb-bom-ext-2.3.2.pom": [
+          "1a7dec2b27e7e055744cdb8cf1b90def4fd473acd1b804eff098139358959bd7"
+        ]
+      }
+    },
+    "com.sun.xml.fastinfoset:FastInfoset:1.2.16": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "Apache License, Version 2.0",
+          "pom": "com.sun.xml.fastinfoset:fastinfoset-project:1.2.16",
+          "sha256": "90582425adc1f40b41362dafb95173931225acaa5e79620d5e6bd52f646292ba",
+          "url": "http://www.opensource.org/licenses/apache2.0.php"
+        },
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.fastinfoset:fastinfoset-project:1.2.16",
+          "sha256": "90582425adc1f40b41362dafb95173931225acaa5e79620d5e6bd52f646292ba",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "FastInfoset-1.2.16.jar": [
+          "056f3a1e144409f21ed16afc26805f58e9a21f3fce1543c42d400719d250c511"
+        ],
+        "FastInfoset-1.2.16.pom": [
+          "e147d258ab6e6691f70599a952400e6e6c7558f8c9c028dbe1be23178308e830"
+        ]
+      }
+    },
+    "com.sun.xml.fastinfoset:fastinfoset-project:1.2.16": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Apache License, Version 2.0",
+          "pom": "com.sun.xml.fastinfoset:fastinfoset-project:1.2.16",
+          "sha256": "90582425adc1f40b41362dafb95173931225acaa5e79620d5e6bd52f646292ba",
+          "url": "http://www.opensource.org/licenses/apache2.0.php"
+        },
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.fastinfoset:fastinfoset-project:1.2.16",
+          "sha256": "90582425adc1f40b41362dafb95173931225acaa5e79620d5e6bd52f646292ba",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "fastinfoset-project-1.2.16.pom": [
+          "90582425adc1f40b41362dafb95173931225acaa5e79620d5e6bd52f646292ba"
+        ]
+      }
+    },
+    "jakarta.activation:jakarta.activation-api:1.2.1": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "EDL 1.0",
+          "pom": "com.sun.activation:all:1.2.1",
+          "sha256": "360883bf64486ecef161b8f282f6503536dd1a670d53a0a871c8fb20170e6795",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jakarta.activation-api-1.2.1.jar": [
+          "8b0a0f52fa8b05c5431921a063ed866efaa41dadf2e3a7ee3e1961f2b0d9645b"
+        ],
+        "jakarta.activation-api-1.2.1.pom": [
+          "42585cb07dda7f23aa04eb5e0940061944a246a67ad3d16942fbe569ff03cd31"
+        ]
+      }
+    },
+    "jakarta.xml.bind:jakarta.xml.bind-api-parent:2.3.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "jakarta.xml.bind:jakarta.xml.bind-api-parent:2.3.2",
+          "sha256": "15a55b7d537c9f9970aead28d2af97c059f65ff6102f76bbd29f1247dd8a6dfb",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jakarta.xml.bind-api-parent-2.3.2.pom": [
+          "15a55b7d537c9f9970aead28d2af97c059f65ff6102f76bbd29f1247dd8a6dfb"
+        ]
+      }
+    },
+    "jakarta.xml.bind:jakarta.xml.bind-api:2.3.2": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "jakarta.xml.bind:jakarta.xml.bind-api-parent:2.3.2",
+          "sha256": "15a55b7d537c9f9970aead28d2af97c059f65ff6102f76bbd29f1247dd8a6dfb",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jakarta.xml.bind-api-2.3.2.jar": [
+          "69156304079bdeed9fc0ae3b39389f19b3cc4ba4443bc80508995394ead742ea"
+        ],
+        "jakarta.xml.bind-api-2.3.2.pom": [
+          "b537b388dbab4cc0690b9d2fb0c74124d672531734567acf6e53130eab131ad6"
+        ]
+      }
+    },
+    "junit:junit:4.13.2": {
+      "configurations": [
+        "gradle.lockfile:debugAndroidTestCompileClasspath",
+        "gradle.lockfile:debugAndroidTestLintChecksClasspath",
+        "gradle.lockfile:debugAndroidTestRuntimeClasspath"
+      ],
+      "effective_license": "EPL-1.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://junit.org/junit4/license.html",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License 1.0",
+          "pom": "junit:junit:4.13.2",
+          "sha256": "569b6977ee4603c965c1c46c3058fa6e969291b0160eb6964dd092cd89eadd94",
+          "url": "http://www.eclipse.org/legal/epl-v10.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-4.13.2.jar": [
+          "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3"
+        ],
+        "junit-4.13.2.pom": [
+          "569b6977ee4603c965c1c46c3058fa6e969291b0160eb6964dd092cd89eadd94"
+        ]
+      }
+    },
+    "net.java.dev.jna:jna-platform:5.6.0": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "LGPL-2.1"
+      ],
+      "source": "https://github.com/java-native-access/jna/blob/5.6.0/LICENSE",
+      "upstream_declarations": [
+        {
+          "name": "LGPL, version 2.1",
+          "pom": "net.java.dev.jna:jna-platform:5.6.0",
+          "sha256": "1beb35cb4184e6c906a7e32eaebd852dd3da0a263962e99134ab945832394e28",
+          "url": "http://www.gnu.org/licenses/licenses.html"
+        },
+        {
+          "name": "Apache License v2.0",
+          "pom": "net.java.dev.jna:jna-platform:5.6.0",
+          "sha256": "1beb35cb4184e6c906a7e32eaebd852dd3da0a263962e99134ab945832394e28",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "jna-platform-5.6.0.jar": [
+          "9ecea8bf2b1b39963939d18b70464eef60c508fed8820f9dcaba0c35518eabf7"
+        ],
+        "jna-platform-5.6.0.pom": [
+          "1beb35cb4184e6c906a7e32eaebd852dd3da0a263962e99134ab945832394e28"
+        ]
+      }
+    },
+    "net.java.dev.jna:jna:5.6.0": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "Apache-2.0",
+      "osv_finding": [
+        "LGPL-2.1"
+      ],
+      "source": "https://github.com/java-native-access/jna/blob/5.6.0/LICENSE",
+      "upstream_declarations": [
+        {
+          "name": "LGPL, version 2.1",
+          "pom": "net.java.dev.jna:jna:5.6.0",
+          "sha256": "5fe81b0255978f24616d37b10608b79498a5f3073e1d9b2038d8736a831f2608",
+          "url": "http://www.gnu.org/licenses/licenses.html"
+        },
+        {
+          "name": "Apache License v2.0",
+          "pom": "net.java.dev.jna:jna:5.6.0",
+          "sha256": "5fe81b0255978f24616d37b10608b79498a5f3073e1d9b2038d8736a831f2608",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "jna-5.6.0.jar": [
+          "5557e235a8aa2f9766d5dc609d67948f2a8832c2d796cea9ef1d6cbe0b3b7eaf"
+        ],
+        "jna-5.6.0.pom": [
+          "5fe81b0255978f24616d37b10608b79498a5f3073e1d9b2038d8736a831f2608"
+        ]
+      }
+    },
+    "net.sf.jopt-simple:jopt-simple:4.9": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "MIT",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "The MIT License",
+          "pom": "net.sf.jopt-simple:jopt-simple:4.9",
+          "sha256": "7af7e2d8b24b4798f04c2b7da24c9fbd1b7557b4e017c2054481565916079092",
+          "url": "http://www.opensource.org/licenses/mit-license.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jopt-simple-4.9.jar": [
+          "26c5856e954b5f864db76f13b86919b59c6eecf9fd930b96baa8884626baf2f5"
+        ],
+        "jopt-simple-4.9.pom": [
+          "7af7e2d8b24b4798f04c2b7da24c9fbd1b7557b4e017c2054481565916079092"
+        ]
+      }
+    },
+    "net.sf.kxml:kxml2:2.3.0": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "MIT AND LicenseRef-XmlPull-Public-Domain",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://central.sonatype.com/artifact/net.sf.kxml/kxml2/2.3.0",
+      "upstream_declarations": [
+        {
+          "name": "BSD style",
+          "pom": "net.sf.kxml:kxml2:2.3.0",
+          "sha256": "31ce606f4e9518936299bb0d27c978fa61e185fd1de7c9874fe959a53e34a685",
+          "url": "http://kxml.cvs.sourceforge.net/viewvc/kxml/kxml2/license.txt?view=markup"
+        },
+        {
+          "name": "Public Domain",
+          "pom": "net.sf.kxml:kxml2:2.3.0",
+          "sha256": "31ce606f4e9518936299bb0d27c978fa61e185fd1de7c9874fe959a53e34a685",
+          "url": "http://creativecommons.org/licenses/publicdomain"
+        }
+      ],
+      "verified_artifacts": {
+        "kxml2-2.3.0.jar": [
+          "f264dd9f79a1fde10ce5ecc53221eff24be4c9331c830b7d52f2f08a7b633de2"
+        ],
+        "kxml2-2.3.0.pom": [
+          "31ce606f4e9518936299bb0d27c978fa61e185fd1de7c9874fe959a53e34a685"
+        ]
+      }
+    },
+    "org.bouncycastle:bc-jdk18on-bom:1.80.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "MIT",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Bouncy Castle Licence",
+          "pom": "org.bouncycastle:bc-jdk18on-bom:1.80.2",
+          "sha256": "5f59cc51b21d92ddc08cc93b488983ea43dd211fe8d950335ef31bcdd7b15b47",
+          "url": "https://www.bouncycastle.org/licence.html"
+        }
+      ],
+      "verified_artifacts": {
+        "bc-jdk18on-bom-1.80.2.pom": [
+          "5f59cc51b21d92ddc08cc93b488983ea43dd211fe8d950335ef31bcdd7b15b47"
+        ]
+      }
+    },
+    "org.bouncycastle:bcpkix-jdk18on:1.85": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "MIT",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.bouncycastle.org/about/",
+      "upstream_declarations": [
+        {
+          "name": "Bouncy Castle Licence",
+          "pom": "org.bouncycastle:bcpkix-jdk18on:1.85",
+          "sha256": "9b052b0cb85cb7d8bb0956afcc74f31c814f1c67e03498e1ca74f8fe8611d957",
+          "url": "https://www.bouncycastle.org/licence.html"
+        }
+      ],
+      "verified_artifacts": {
+        "bcpkix-jdk18on-1.85.jar": [
+          "c9f82b2d4e99c4bbdfccf684e52cc06ea06a0b567bfd0d08f9c5a3f417055996"
+        ],
+        "bcpkix-jdk18on-1.85.pom": [
+          "9b052b0cb85cb7d8bb0956afcc74f31c814f1c67e03498e1ca74f8fe8611d957"
+        ]
+      }
+    },
+    "org.bouncycastle:bcprov-jdk18on:1.85": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "MIT",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.bouncycastle.org/about/",
+      "upstream_declarations": [
+        {
+          "name": "Bouncy Castle Licence",
+          "pom": "org.bouncycastle:bcprov-jdk18on:1.85",
+          "sha256": "a48e978d6b24c183c4832f5c49d71c1f84156b99c6fa9a410aafb373a254be7c",
+          "url": "https://www.bouncycastle.org/licence.html"
+        }
+      ],
+      "verified_artifacts": {
+        "bcprov-jdk18on-1.85.jar": [
+          "20af26bf6060bb8005cc2389916812c1e0e998dc48d2ced7131b89461b54cff7"
+        ],
+        "bcprov-jdk18on-1.85.pom": [
+          "a48e978d6b24c183c4832f5c49d71c1f84156b99c6fa9a410aafb373a254be7c"
+        ]
+      }
+    },
+    "org.bouncycastle:bcutil-jdk18on:1.85": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "MIT",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.bouncycastle.org/about/",
+      "upstream_declarations": [
+        {
+          "name": "Bouncy Castle Licence",
+          "pom": "org.bouncycastle:bcutil-jdk18on:1.85",
+          "sha256": "9f1c79a12a7c03d78860e05750dcc44e855e20205c7af7cffbf29a69448d85ea",
+          "url": "https://www.bouncycastle.org/licence.html"
+        }
+      ],
+      "verified_artifacts": {
+        "bcutil-jdk18on-1.85.jar": [
+          "590f55ed5d68529239898a4a5c4f730b6e37f45d1cfa3fbe51f8485abe32c42d"
+        ],
+        "bcutil-jdk18on-1.85.pom": [
+          "9f1c79a12a7c03d78860e05750dcc44e855e20205c7af7cffbf29a69448d85ea"
+        ]
+      }
+    },
+    "org.checkerframework:checker-qual:2.5.8": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "MIT",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "The MIT License",
+          "pom": "org.checkerframework:checker-qual:2.5.8",
+          "sha256": "33ac6a0f1341ae96647c7d4465f4aa3d24fe97d2697bcee2ceae6fc8b5ef2c3c",
+          "url": "http://opensource.org/licenses/MIT"
+        }
+      ],
+      "verified_artifacts": {
+        "checker-qual-2.5.8.jar": [
+          "bd655da535df1eeb96fc8874d05d0f7029209de95096e4f84bd07c66688a210d"
+        ],
+        "checker-qual-2.5.8.pom": [
+          "33ac6a0f1341ae96647c7d4465f4aa3d24fe97d2697bcee2ceae6fc8b5ef2c3c"
+        ]
+      }
+    },
+    "org.eclipse.ee4j:project:1.0.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v. 2.0",
+          "pom": "org.eclipse.ee4j:project:1.0.2",
+          "sha256": "7495a07a797e88e43c3bc1a87421bd8b1fc55e32291fa18e4e32d8031ddc873f",
+          "url": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt"
+        },
+        {
+          "name": "GNU General Public License, version 2 with the GNU Classpath Exception",
+          "pom": "org.eclipse.ee4j:project:1.0.2",
+          "sha256": "7495a07a797e88e43c3bc1a87421bd8b1fc55e32291fa18e4e32d8031ddc873f",
+          "url": "https://www.gnu.org/software/classpath/license.html"
+        }
+      ],
+      "verified_artifacts": {
+        "project-1.0.2.pom": [
+          "7495a07a797e88e43c3bc1a87421bd8b1fc55e32291fa18e4e32d8031ddc873f"
+        ]
+      }
+    },
+    "org.eclipse.ee4j:project:1.0.5": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v. 2.0",
+          "pom": "org.eclipse.ee4j:project:1.0.5",
+          "sha256": "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6",
+          "url": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt"
+        },
+        {
+          "name": "GNU General Public License, version 2 with the GNU Classpath Exception",
+          "pom": "org.eclipse.ee4j:project:1.0.5",
+          "sha256": "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6",
+          "url": "https://www.gnu.org/software/classpath/license.html"
+        }
+      ],
+      "verified_artifacts": {
+        "project-1.0.5.pom": [
+          "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6"
+        ]
+      }
+    },
+    "org.glassfish.jaxb:jaxb-bom:2.3.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v. 2.0",
+          "pom": "org.eclipse.ee4j:project:1.0.5",
+          "sha256": "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6",
+          "url": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt"
+        },
+        {
+          "name": "GNU General Public License, version 2 with the GNU Classpath Exception",
+          "pom": "org.eclipse.ee4j:project:1.0.5",
+          "sha256": "916b4794d8d8220a59a3fdf6a64dbe794aeb23395e888b81ae36a9b5a2c591a6",
+          "url": "https://www.gnu.org/software/classpath/license.html"
+        }
+      ],
+      "verified_artifacts": {
+        "jaxb-bom-2.3.2.pom": [
+          "a1018bb54678ed9f5acb2f7a4084e385ff510201f4e9dbf5f75dc6a675f66be7"
+        ]
+      }
+    },
+    "org.glassfish.jaxb:jaxb-runtime:2.3.2": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.bind.mvn:jaxb-parent:2.3.2",
+          "sha256": "20dd6dc34ab7549ac40da1d82e92222ec4347ad0ec0cb118ef6c5703bed53a18",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "jaxb-runtime-2.3.2.jar": [
+          "e6e0a1e89fb6ff786279e6a0082d5cef52dc2ebe67053d041800737652b4fd1b"
+        ],
+        "jaxb-runtime-2.3.2.pom": [
+          "9448a5ad7fa68a6083dfbe4f42c8c83e082b9202a105401fc68e944c26548b34"
+        ]
+      }
+    },
+    "org.glassfish.jaxb:txw2:2.3.2": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "com.sun.xml.bind.mvn:jaxb-parent:2.3.2",
+          "sha256": "20dd6dc34ab7549ac40da1d82e92222ec4347ad0ec0cb118ef6c5703bed53a18",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "txw2-2.3.2.jar": [
+          "4a6a9f483388d461b81aa9a28c685b8b74c0597993bf1884b04eddbca95f48fe"
+        ],
+        "txw2-2.3.2.pom": [
+          "a79dd002fb038183ff286a2635be2e68c103b87e0e64717d8d44bfd017fd33ea"
+        ]
+      }
+    },
+    "org.hamcrest:hamcrest-core:1.3": {
+      "configurations": [
+        "gradle.lockfile:debugAndroidTestCompileClasspath",
+        "gradle.lockfile:debugAndroidTestLintChecksClasspath",
+        "gradle.lockfile:debugAndroidTestRuntimeClasspath"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://github.com/hamcrest/JavaHamcrest/blob/hamcrest-java-1.3/LICENSE.txt",
+      "upstream_declarations": [
+        {
+          "name": "New BSD License",
+          "pom": "org.hamcrest:hamcrest-parent:1.3",
+          "sha256": "6d535f94efb663bdb682c9f27a50335394688009642ba7a9677504bc1be4129b",
+          "url": "http://www.opensource.org/licenses/bsd-license.php"
+        }
+      ],
+      "verified_artifacts": {
+        "hamcrest-core-1.3.jar": [
+          "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9"
+        ],
+        "hamcrest-core-1.3.pom": [
+          "fde386a7905173a1b103de6ab820727584b50d0e32282e2797787c20a64ffa93"
+        ]
+      }
+    },
+    "org.hamcrest:hamcrest-parent:1.3": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "New BSD License",
+          "pom": "org.hamcrest:hamcrest-parent:1.3",
+          "sha256": "6d535f94efb663bdb682c9f27a50335394688009642ba7a9677504bc1be4129b",
+          "url": "http://www.opensource.org/licenses/bsd-license.php"
+        }
+      ],
+      "verified_artifacts": {
+        "hamcrest-parent-1.3.pom": [
+          "6d535f94efb663bdb682c9f27a50335394688009642ba7a9677504bc1be4129b"
+        ]
+      }
+    },
+    "org.jacoco:org.jacoco.agent:0.8.16": {
+      "configurations": [
+        "gradle.lockfile:androidJacocoAnt",
+        "gradle.lockfile:debugAndroidTestLintChecksClasspath",
+        "gradle.lockfile:debugAndroidTestRuntimeClasspath"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "EPL-2.0"
+      ],
+      "source": "https://www.jacoco.org/jacoco/trunk/doc/license.html",
+      "upstream_declarations": [
+        {
+          "name": "EPL-2.0",
+          "pom": "org.jacoco:org.jacoco.build:0.8.16",
+          "sha256": "f62f6bd34ade08e6fa990e3ac703dfea2e755f1882fac012ea31ac7c643333f7",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "verified_artifacts": {
+        "org.jacoco.agent-0.8.16-runtime.jar": [
+          "37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33"
+        ],
+        "org.jacoco.agent-0.8.16.jar": [
+          "1193f482f6c590137c753ed4f0119d8e13b3445e70288acf1eb01a3eb95ed990"
+        ],
+        "org.jacoco.agent-0.8.16.pom": [
+          "fb5e9989bc1c335c87448d15901420fc08da95455f896d72cb102046a243e659"
+        ]
+      }
+    },
+    "org.jacoco:org.jacoco.ant:0.8.16": {
+      "configurations": [
+        "gradle.lockfile:androidJacocoAnt"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "EPL-2.0"
+      ],
+      "source": "https://www.jacoco.org/jacoco/trunk/doc/license.html",
+      "upstream_declarations": [
+        {
+          "name": "EPL-2.0",
+          "pom": "org.jacoco:org.jacoco.build:0.8.16",
+          "sha256": "f62f6bd34ade08e6fa990e3ac703dfea2e755f1882fac012ea31ac7c643333f7",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "verified_artifacts": {
+        "org.jacoco.ant-0.8.16.jar": [
+          "4ccb16230a4d0d4ce0a83cbead913ae2194a7817c2fa7199a536909a2b6efbac"
+        ],
+        "org.jacoco.ant-0.8.16.pom": [
+          "5d31842d4ba1a88df283b02f795f9e6970c50f3fa0e5e084c67d922a4c3e8a1e"
+        ]
+      }
+    },
+    "org.jacoco:org.jacoco.build:0.8.16": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "EPL-2.0"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "EPL-2.0",
+          "pom": "org.jacoco:org.jacoco.build:0.8.16",
+          "sha256": "f62f6bd34ade08e6fa990e3ac703dfea2e755f1882fac012ea31ac7c643333f7",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "verified_artifacts": {
+        "org.jacoco.build-0.8.16.pom": [
+          "f62f6bd34ade08e6fa990e3ac703dfea2e755f1882fac012ea31ac7c643333f7"
+        ]
+      }
+    },
+    "org.jacoco:org.jacoco.core:0.8.16": {
+      "configurations": [
+        "gradle.lockfile:androidJacocoAnt"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "EPL-2.0"
+      ],
+      "source": "https://www.jacoco.org/jacoco/trunk/doc/license.html",
+      "upstream_declarations": [
+        {
+          "name": "EPL-2.0",
+          "pom": "org.jacoco:org.jacoco.build:0.8.16",
+          "sha256": "f62f6bd34ade08e6fa990e3ac703dfea2e755f1882fac012ea31ac7c643333f7",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "verified_artifacts": {
+        "org.jacoco.core-0.8.16.jar": [
+          "5d2db23c5d698e5645f47f07d1b6019ccd03e15cc933d60d1d4e798ac6bd1f84"
+        ],
+        "org.jacoco.core-0.8.16.pom": [
+          "d1bb691f14e44a451fc4e5bb658439c31e6879732dda631a7ebddf27fab4b23c"
+        ]
+      }
+    },
+    "org.jacoco:org.jacoco.report:0.8.16": {
+      "configurations": [
+        "gradle.lockfile:androidJacocoAnt"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "EPL-2.0"
+      ],
+      "source": "https://www.jacoco.org/jacoco/trunk/doc/license.html",
+      "upstream_declarations": [
+        {
+          "name": "EPL-2.0",
+          "pom": "org.jacoco:org.jacoco.build:0.8.16",
+          "sha256": "f62f6bd34ade08e6fa990e3ac703dfea2e755f1882fac012ea31ac7c643333f7",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "verified_artifacts": {
+        "org.jacoco.report-0.8.16.jar": [
+          "c8e51b392b3689312e72ded4887fdbccb091ceed93207846e14d27f3b82e5f55"
+        ],
+        "org.jacoco.report-0.8.16.pom": [
+          "ff41b6f19f90f4455c462ca53b2067c6d7a325824daa7660b99d2a79a44e42e1"
+        ]
+      }
+    },
+    "org.jdom:jdom2:2.0.6.1": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath"
+      ],
+      "effective_license": "LicenseRef-JDOM-2.0.6.1",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Similar to Apache License but with the acknowledgment clause removed",
+          "pom": "org.jdom:jdom2:2.0.6.1",
+          "sha256": "55795e1018b8ae647b937967cf810a99b08582c2374e7873c128734c8c914bf3",
+          "url": "https://raw.github.com/hunterhacker/jdom/master/LICENSE.txt"
+        }
+      ],
+      "verified_artifacts": {
+        "jdom2-2.0.6.1.jar": [
+          "0b20f45e3a0fd8f0d12cdc5316b06776e902b1365db00118876f9175c60f302c"
+        ],
+        "jdom2-2.0.6.1.pom": [
+          "55795e1018b8ae647b937967cf810a99b08582c2374e7873c128734c8c914bf3"
+        ]
+      }
+    },
+    "org.junit.platform:junit-platform-commons:1.13.3": {
+      "configurations": [
+        "gradle.lockfile:unified-test-platform-gradle-work-action"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://junit.org/junit5/docs/current/user-guide/#license",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit.platform:junit-platform-commons:1.13.3",
+          "sha256": "f03cdd06bbd0521aa5c25236d2202ea7871a3a66a3c0570340534e444369c972",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-platform-commons-1.13.3.jar": [
+          "02cd66a55df750a123d8f761e6503e455ac108ff1b365d446e874ba3bc56ca89"
+        ],
+        "junit-platform-commons-1.13.3.module": [
+          "326272269a0ad533b3f6d52584c70f6bc1345d1676c60c643b522018e5cebdd3"
+        ]
+      }
+    },
+    "org.junit.platform:junit-platform-engine:1.13.3": {
+      "configurations": [
+        "gradle.lockfile:unified-test-platform-gradle-work-action"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://junit.org/junit5/docs/current/user-guide/#license",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit.platform:junit-platform-engine:1.13.3",
+          "sha256": "cec4c6b6f113630c355bcf9893796d802a24978bf4001b785c528e59e16667cb",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-platform-engine-1.13.3.jar": [
+          "490a2a372bd2491d0a9b3c60531d84f1381b1a1d7ca09eeb3bfe79e366f8eada"
+        ],
+        "junit-platform-engine-1.13.3.module": [
+          "390b98b8ed53279938c7e4f82fbfac2e4b2790ab3b38f2a38d11bea23e86ac6e"
+        ]
+      }
+    },
+    "org.junit.platform:junit-platform-launcher:1.13.3": {
+      "configurations": [
+        "gradle.lockfile:unified-test-platform-gradle-work-action"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://junit.org/junit5/docs/current/user-guide/#license",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit.platform:junit-platform-launcher:1.13.3",
+          "sha256": "a3523b5e06878527e4463d19ed2dc9b47a38a42d5dedd4c27cb22ef25c5c3a6d",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-platform-launcher-1.13.3.jar": [
+          "ad624cead57eabb08113d7b61aa19f916ac725a4ee8c7fb325e2207762b0c87f"
+        ],
+        "junit-platform-launcher-1.13.3.module": [
+          "059ad95e6701dcf4e81a9f648b5ba10565394c3cb9af96c57c6daf72913e28dd"
+        ]
+      }
+    },
+    "org.junit:junit-bom:5.10.2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit:junit-bom:5.10.2",
+          "sha256": "169dd904a4b0f6520cffe658cc62292bfe9f3c14a989fa92120724cde43a9968",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-bom-5.10.2.pom": [
+          "169dd904a4b0f6520cffe658cc62292bfe9f3c14a989fa92120724cde43a9968"
+        ]
+      }
+    },
+    "org.junit:junit-bom:5.11.0-M2": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit:junit-bom:5.11.0-M2",
+          "sha256": "4a3ffc4a4edcfec2cb5d619922706a9407161798571939f854dfda73e4e17cc8",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-bom-5.11.0-M2.pom": [
+          "4a3ffc4a4edcfec2cb5d619922706a9407161798571939f854dfda73e4e17cc8"
+        ]
+      }
+    },
+    "org.junit:junit-bom:5.13.1": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit:junit-bom:5.13.1",
+          "sha256": "fa68451ea830572ed43ffe51d75b6a05f7a5e665a602a51f49d6be02063a65f3",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-bom-5.13.1.pom": [
+          "fa68451ea830572ed43ffe51d75b6a05f7a5e665a602a51f49d6be02063a65f3"
+        ]
+      }
+    },
+    "org.junit:junit-bom:5.13.3": {
+      "configurations": [
+        "gradle.lockfile:unified-test-platform-gradle-work-action"
+      ],
+      "effective_license": "EPL-2.0",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://junit.org/junit5/docs/current/user-guide/#license",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Public License v2.0",
+          "pom": "org.junit:junit-bom:5.13.3",
+          "sha256": "e3b93e9bb8871969cf11c0e8ff10f507841db1885ca10578e290846f660fd68e",
+          "url": "https://www.eclipse.org/legal/epl-v20.html"
+        }
+      ],
+      "verified_artifacts": {
+        "junit-bom-5.13.3.module": [
+          "5dc84d74ef981d023c639eb0cbc4b1f9ef891034287ce1b101effbbc0f1534b4"
+        ]
+      }
+    },
+    "org.jvnet.staxex:stax-ex:1.8.1": {
+      "configurations": [
+        "buildscript-gradle.lockfile:classpath",
+        "gradle.lockfile:androidLintTool"
+      ],
+      "effective_license": "BSD-3-Clause",
+      "osv_finding": [
+        "non-standard"
+      ],
+      "source": "https://www.eclipse.org/org/documents/edl-v10/",
+      "upstream_declarations": [
+        {
+          "name": "Eclipse Distribution License - v 1.0",
+          "pom": "org.jvnet.staxex:stax-ex:1.8.1",
+          "sha256": "8fc84f36ce6da6ce8c893b6538199a7f69a69a0706d9b17a3ee6a3a09452eed6",
+          "url": "http://www.eclipse.org/org/documents/edl-v10.php"
+        }
+      ],
+      "verified_artifacts": {
+        "stax-ex-1.8.1.jar": [
+          "20522549056e9e50aa35ef0b445a2e47a53d06be0b0a9467d704e2483ffb049a"
+        ],
+        "stax-ex-1.8.1.pom": [
+          "8fc84f36ce6da6ce8c893b6538199a7f69a69a0706d9b17a3ee6a3a09452eed6"
+        ]
+      }
+    },
+    "org.sonatype.oss:oss-parent:7": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "Apache-2.0 (POM copyright header)",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "upstream_declarations": [],
+      "verified_artifacts": {
+        "oss-parent-7.pom": [
+          "b51f8867c92b6a722499557fc3a1fdea77bdf9ef574722fe90ce436a29559454"
+        ]
+      }
+    },
+    "org.sonatype.oss:oss-parent:9": {
+      "configurations": [
+        "verification metadata only (POM or module descriptor)"
+      ],
+      "effective_license": "Apache-2.0 (POM copyright header)",
+      "osv_finding": [
+        "UNKNOWN"
+      ],
+      "upstream_declarations": [],
+      "verified_artifacts": {
+        "oss-parent-9.pom": [
+          "fb40265f982548212ff82e362e59732b2187ec6f0d80182885c14ef1f982827a"
+        ]
+      }
+    }
+  },
+  "notice_sha256": {
+    "notices/jdom2-LICENSE.txt": "9d3878b0a87ad1b2bafb729e8c9085b36b17bd0d30a813030113e13f99cced2c",
+    "notices/kxml-parser-license.txt": "35dbc01bc3a2d34b64f0f376034e5838812dab8de74ee4bdf6dbe933ce891154",
+    "notices/xmlpull-public-domain.txt": "5a1693189f33d657ff60fe9f65ee9c7a72f473f29e7a6453b60a6b087717822c"
+  }
+}

@@ -1,0 +1,38 @@
+name: Swift adapter
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 4 * * *'
+permissions:
+  contents: read
+jobs:
+  code:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install pinned code tools
+        run: |
+          ./install-tools.sh "$RUNNER_TEMP/swift-tools"
+          echo "$RUNNER_TEMP/swift-tools" >> "$GITHUB_PATH"
+      - name: Test the iOS package
+        run: |
+          IOS_SIMULATOR_ID=$(xcrun simctl create adapter-ci com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          SWIFT_SCHEME=$(swift package describe --type json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
+          export IOS_SIMULATOR_ID SWIFT_SCHEME
+          ./run-gates.sh code
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then ./mutation-gate.sh; fi
+  hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Run reference hygiene gates
+        run: |
+          .full-lint/install.sh "$RUNNER_TEMP/tools" typos lychee gitleaks shellcheck shfmt actionlint markdownlint-cli2 jscpd yamllint
+          PATH="$RUNNER_TEMP/tools/bin:$PATH" ./run-gates.sh hygiene

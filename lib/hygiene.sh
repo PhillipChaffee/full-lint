@@ -22,7 +22,7 @@ osv_scan() {
 shell_files() {
 	{
 		git ls-files -- '*.sh'
-		[[ -f gates ]] && echo gates
+		if [[ -f gates ]]; then echo gates; fi
 	} | sort -u
 }
 
@@ -85,8 +85,10 @@ register_hygiene() {
 	gate hygiene link-check 'lychee --no-progress --config "$(cfg lychee.toml)" .'
 	gate hygiene secret-scan 'gitleaks detect --source . --redact --config "$(cfg .gitleaks.toml)"'
 	gate hygiene duplication 'jscpd --config "$(cfg .jscpd.json)" .'
-	gate hygiene advisories osv_scan
-	gate hygiene license-check license_check
+	if [[ $# -eq 0 ]]; then
+		gate hygiene advisories osv_scan
+		gate hygiene license-check license_check
+	fi
 	gate hygiene shell-lint 'shell_files | xargs -r -d "\n" shellcheck'
 	gate hygiene shell-format 'shell_files | xargs -r -d "\n" shfmt -d'
 	gate hygiene workflow-yaml-lint workflow_yaml_lint

@@ -75,6 +75,9 @@ mutation_tools=(cargo-mutants)
 	# report. It lands in target/ so no hygiene gate running beside it scans
 	# it.
 	gate code coverage 'cargo llvm-cov --locked --workspace --fail-under-lines 95 --fail-under-regions 95 --fail-under-functions 95 --lcov --output-path target/lcov.info'
+	if [[ -f full-lint-wasm.toml ]]; then
+		gate code wasm-coverage 'python3 "$FULL_LINT_ROOT/rust/wasm-targets.py"'
+	fi
 	# Threshold 15 is Sonar's S3776 default, the parity anchor every
 	# language here gates at; arborist has no config file, so it lives here.
 	# Measured divergences from the spec are in rust/README.md.
