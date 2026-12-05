@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Check the actual outcome for every mutation in the simulator test report.
 set -euo pipefail
+python3 "$(dirname "$0")/locked-resolution.py"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 python3 - "$work/config.yml" "${SWIFT_SCHEME:?set SWIFT_SCHEME}" "${IOS_SIMULATOR_ID:?set IOS_SIMULATOR_ID}" <<'PY'
@@ -9,7 +10,8 @@ import sys
 from pathlib import Path
 
 command = {"executable": "/usr/bin/xcodebuild", "arguments": [
-    "test", "-scheme", sys.argv[2], "-destination", "platform=iOS Simulator,id=" + sys.argv[3],
+    "test", "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile",
+    "-scheme", sys.argv[2], "-destination", "platform=iOS Simulator,id=" + sys.argv[3],
     "-parallel-testing-enabled", "NO",
 ]}
 Path(sys.argv[1]).write_text(json.dumps(command))

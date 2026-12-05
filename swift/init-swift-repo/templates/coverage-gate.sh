@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 python3 "$(dirname "$0")/locked-resolution.py"
 xcodebuild test -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile -scheme "$scheme" -destination "platform=iOS Simulator,id=$simulator" \
 	-enableCodeCoverage YES -parallel-testing-enabled NO -derivedDataPath "$work/build" \
-	-resultBundlePath "$work/results.xcresult" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+	-resultBundlePath "$work/results.xcresult"
 profile="$work/build/Build/ProfileData/$simulator/Coverage.profdata"
 swift package --force-resolved-versions describe --type json >"$work/package.json"
 python3 - "$work" "$profile" <<'PY'
@@ -20,6 +20,15 @@ from pathlib import Path
 work = Path(sys.argv[1])
 with (work / "package.json").open(encoding="utf-8") as manifest:
     package = json.load(manifest)
+# Xcode suppresses dependency diagnostics. Setting warnings-as-errors globally
+# conflicts with that suppression, so enforce warnings on our own build results.
+build = json.loads(subprocess.check_output([
+    "xcrun", "xcresulttool", "get", "build-results", "--path", str(work / "results.xcresult"),
+]))
+names = {name for target in package["targets"] for name in (target["name"], target["c99name"])}
+for warning in build["warnings"] + build["analyzerWarnings"]:
+    if not warning.get("targetName") or warning["targetName"] in names:
+        sys.exit(f"Build warning: {warning['message']}")
 targets = [target for target in package["targets"] if target["type"] == "library"]
 if not targets:
     sys.exit("No production library targets in the adapter package")

@@ -23,9 +23,11 @@ gate hygiene recursive-dependencies 'python3 "$FULL_LINT_ROOT/lib/native-scan.py
 indices=$(select_gates "$@") || exit 2
 read -r -a selected <<<"$(echo "$indices" | tr '\n' ' ')"
 for index in "${selected[@]}"; do
-	if [[ ${gate_groups[$index]} == code ]]; then
+	case "${gate_names[$index]}" in
+	coverage | imports | unused-deps | dependencies)
 		python3 locked-resolution.py || exit 1
 		break
-	fi
+		;;
+	esac
 done
 run_gates 0 "${selected[@]}"
