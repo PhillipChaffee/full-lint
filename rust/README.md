@@ -542,13 +542,14 @@ entry, which a repo's own `deny.toml` replaces). It adds what osv-scanner cannot
 yanked releases (denied — a yanked release is a recall), unmaintained and
 unsound advisories on direct dependencies, banned crates with their
 replacement, duplicate-version convergence, and unknown registries or git
-sources. All three checks select every workspace member, including members that the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
+sources. All three checks select every workspace member, including members that
+the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
 `deny-bans`) so a failure names its gate.
 
 ```bash
-cargo deny --config rust/deny.toml check advisories
-cargo deny --config rust/deny.toml check licenses
-cargo deny --config rust/deny.toml check bans
+cargo deny --locked --workspace --config rust/deny.toml check advisories
+cargo deny --locked --workspace --config rust/deny.toml check licenses
+cargo deny --locked --workspace --config rust/deny.toml check bans
 ```
 
 Remedy: bump or replace the flagged crate; ignore an advisory only with its
