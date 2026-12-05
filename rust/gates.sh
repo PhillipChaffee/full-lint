@@ -86,9 +86,9 @@ mutation_tools=(cargo-mutants)
 
 	register_hygiene
 
-	gate hygiene deny-advisories 'cargo deny --locked --config "$(cfg deny.toml)" check advisories'
-	gate hygiene deny-licenses 'cargo deny --locked --config "$(cfg deny.toml)" check licenses'
-	gate hygiene deny-bans 'cargo deny --locked --config "$(cfg deny.toml)" check bans'
+	gate hygiene deny-advisories 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check advisories'
+	gate hygiene deny-licenses 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check licenses'
+	gate hygiene deny-bans 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check bans'
 	gate hygiene unused-deps 'cargo shear --locked --deny-warnings'
 	gate hygiene todo-policy 'rc=0; git grep --untracked --no-recurse-submodules -nE "TODO|FIXME" -- "*.rs" ":(exclude,glob)**/vendor/**" || rc=$?; test "$rc" -eq 1'
 	gate hygiene workspace-manifests 'python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py"'
