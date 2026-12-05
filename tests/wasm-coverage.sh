@@ -12,7 +12,8 @@ if gate >"$work/red" 2>&1; then exit 1; fi
 grep -Fx 'lines: 7/8' "$work/red"
 grep -Fx 'regions: 7/8' "$work/red"
 grep -Fx 'branches: 1/2' "$work/red"
-gate complete >"$work/green" 2>&1 || {
+mkdir "$work/coverage with spaces"
+TMPDIR="$work/coverage with spaces" gate complete >"$work/green" 2>&1 || {
 	cat "$work/green"
 	exit 1
 }

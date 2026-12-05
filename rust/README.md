@@ -339,9 +339,9 @@ exercises a dependency that emits both a shared library and a Rust library.
 Set `CHROMEDRIVER` to the driver path when selecting Chrome explicitly.
 See the [wasm-bindgen coverage guide](https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/coverage.html).
 
-In headless Chrome, the fixture measured 4/5 lines, 4/5 regions and 1/2
-branches with one arm untested. A second test restored 5/5 lines, 5/5
-regions, 2/2 branches and 1/1 functions. Each measurable axis must reach
+In headless Chrome, the fixture measured 7/8 lines, 7/8 regions and 1/2
+branches with one arm untested. A second test restored 8/8 lines, 8/8
+regions, 2/2 branches and 2/2 functions. Each measurable axis must reach
 95%. Missing executable coverage and tool failures fail the gate.
 
 ### Tests — mutation testing (cargo-mutants, scheduled nightly)

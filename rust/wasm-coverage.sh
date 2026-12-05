@@ -23,7 +23,11 @@ export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 runtime=$(python3 "$(dirname "$0")/wasm-profiler.py" "$nightly" "$manifest" "$work/profiler")
-export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="-Cinstrument-coverage -Zno-profiler-runtime -Clink-args=--no-gc-sections --cfg=wasm_bindgen_unstable_test_coverage -Clink-arg=$runtime"
+# Cargo's encoded flags preserve the archive path, including spaces, as one
+# linker argument. The explicit cross target limits them to Wasm compilation.
+printf -v CARGO_ENCODED_RUSTFLAGS '%s\x1f' -Cinstrument-coverage -Zno-profiler-runtime \
+	-Clink-args=--no-gc-sections --cfg=wasm_bindgen_unstable_test_coverage "-Clink-arg=$runtime"
+export CARGO_ENCODED_RUSTFLAGS=${CARGO_ENCODED_RUSTFLAGS%$'\x1f'}
 export CARGO_LLVM_COV_TARGET_DIR="$work/target"
 cargo "+$nightly" llvm-cov test --locked --manifest-path "$manifest" --package "$package" \
 	--target wasm32-unknown-unknown --tests --branch --json --summary-only \
