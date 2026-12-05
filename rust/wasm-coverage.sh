@@ -20,9 +20,10 @@ sysroot=$(rustc "+$nightly" --print sysroot)
 host=$(rustc "+$nightly" -vV | sed -n 's/^host: //p')
 export AR_wasm32_unknown_unknown="$sysroot/lib/rustlib/$host/bin/llvm-ar"
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
-export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS='-Cinstrument-coverage -Zno-profiler-runtime -Clink-args=--no-gc-sections --cfg=wasm_bindgen_unstable_test_coverage'
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+runtime=$(python3 "$(dirname "$0")/wasm-profiler.py" "$nightly" "$manifest" "$work/profiler")
+export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="-Cinstrument-coverage -Zno-profiler-runtime -Clink-args=--no-gc-sections --cfg=wasm_bindgen_unstable_test_coverage -Clink-arg=$runtime"
 export CARGO_LLVM_COV_TARGET_DIR="$work/target"
 cargo "+$nightly" llvm-cov test --locked --manifest-path "$manifest" --package "$package" \
 	--target wasm32-unknown-unknown --tests --branch --json --summary-only \

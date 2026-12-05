@@ -377,7 +377,12 @@ name = "wasm-coverage-proof"
 version = "0.1.0"
 dependencies = [
  "wasm-bindgen-test",
+ "wasm-library-proof",
 ]
+
+[[package]]
+name = "wasm-library-proof"
+version = "0.1.0"
 
 [[package]]
 name = "winapi-util"

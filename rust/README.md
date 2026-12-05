@@ -332,9 +332,10 @@ cargo +1.98.0 install --locked --version 0.2.129 wasm-bindgen-cli
 ```
 
 Lock wasm-bindgen-test 0.3.79. Browser tests declare
-`wasm_bindgen_test_configure!(run_in_browser)`. A separate unit-test binary
-with zero unit tests must link the profiling runtime. The
-`tests/fixtures/wasm-coverage/src/lib.rs` fixture demonstrates this.
+`wasm_bindgen_test_configure!(run_in_browser)`. The gate builds the locked
+minicov runtime and links its archive into intermediate shared libraries as
+well as test executables. The fixture in `tests/fixtures/wasm-coverage`
+exercises a dependency that emits both a shared library and a Rust library.
 Set `CHROMEDRIVER` to the driver path when selecting Chrome explicitly.
 See the [wasm-bindgen coverage guide](https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/coverage.html).
 

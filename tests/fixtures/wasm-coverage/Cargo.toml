@@ -11,5 +11,8 @@ default-marker = []
 no-default-proof = []
 complete = []
 
+[dependencies]
+wasm-library-proof = { path = "library" }
+
 [dev-dependencies]
 wasm-bindgen-test = "=0.3.79"
