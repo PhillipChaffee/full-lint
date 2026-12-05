@@ -2,3 +2,9 @@
 manifest = "Cargo.toml"
 package = "wasm-coverage-proof"
 features = "complete"
+
+[[target]]
+manifest = "Cargo.toml"
+package = "wasm-coverage-proof"
+features = "complete,no-default-proof"
+default-features = false

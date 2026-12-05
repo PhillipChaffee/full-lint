@@ -6,6 +6,9 @@ license = "MIT"
 publish = false
 
 [features]
+default = ["default-marker"]
+default-marker = []
+no-default-proof = []
 complete = []
 
 [dev-dependencies]

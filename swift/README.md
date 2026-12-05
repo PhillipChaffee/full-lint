@@ -8,9 +8,9 @@ SwiftPM library targets compiled with Swift 6.4.2 and Xcode 27.2.
 | Lint and docs | SwiftLint 0.65.1 strict mode, public declaration docs, complexity and size checks. |
 | Types and imports | iOS simulator compilation treats warnings as errors and checks explicit target dependencies. |
 | Format | The Xcode swift-format tool checks source, tests and package manifest. |
-| Dependencies | Frozen SwiftPM resolution, unused-dependency audit and Trivy 0.74.0 package and checkout scans. |
+| Dependencies | Committed lock verified before parallel gates, frozen SwiftPM resolution, unused-dependency audit and Trivy 0.74.0 package and checkout scans. |
 | Coverage | Fresh iOS simulator execution and LLVM coverage for every SwiftPM production library. |
-| Hygiene | Shared repository scans and a Swift TODO-marker gate. |
+| Hygiene | Recursive OSV scan, shared repository checks and a Swift TODO-marker gate. |
 
 ## Coverage proof
 

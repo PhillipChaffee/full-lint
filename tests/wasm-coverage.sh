@@ -22,3 +22,8 @@ grep -Fx 'functions: 1/1' "$work/green"
 grep -Fx 'branches: 2/2' "$work/green"
 if CHROMEDRIVER="$work/nonexistent-driver" gate complete >"$work/broken" 2>&1; then exit 1; fi
 grep -F 'nonexistent-driver' "$work/broken"
+gate complete,no-default-proof disabled >"$work/no-default" 2>&1 || {
+	cat "$work/no-default"
+	exit 1
+}
+grep -Fx 'branches: 2/2' "$work/no-default"

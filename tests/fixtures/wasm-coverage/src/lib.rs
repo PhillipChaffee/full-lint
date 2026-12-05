@@ -1,3 +1,6 @@
+#[cfg(all(feature = "default-marker", feature = "no-default-proof"))]
+compile_error!("The opt-out coverage target activated a default feature");
+
 #[cfg(target_arch = "wasm32")]
 pub fn bridge_value(positive: bool) -> i32 {
     if positive {

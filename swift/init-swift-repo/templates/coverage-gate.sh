@@ -5,11 +5,12 @@ scheme=${1:?missing Swift package scheme}
 simulator=${2:?missing iOS simulator UUID}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-xcodebuild test -scheme "$scheme" -destination "platform=iOS Simulator,id=$simulator" \
+python3 "$(dirname "$0")/locked-resolution.py"
+xcodebuild test -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile -scheme "$scheme" -destination "platform=iOS Simulator,id=$simulator" \
 	-enableCodeCoverage YES -parallel-testing-enabled NO -derivedDataPath "$work/build" \
 	-resultBundlePath "$work/results.xcresult" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 profile="$work/build/Build/ProfileData/$simulator/Coverage.profdata"
-swift package describe --type json >"$work/package.json"
+swift package --force-resolved-versions describe --type json >"$work/package.json"
 python3 - "$work" "$profile" <<'PY'
 import json
 import subprocess

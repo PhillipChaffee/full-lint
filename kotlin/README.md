@@ -5,10 +5,10 @@ Android library with Kotlin production sources and on-device instrumentation.
 
 | Layer | Enforced by the code group |
 | --- | --- |
-| Lint and docs | Detekt 1.23.8 checks public KDoc, size and complexity. Android Lint fails warnings. |
-| Types and format | Kotlin compilation treats warnings as errors. ktlint 1.8.0 checks formatting. |
+| Lint and docs | Detekt 1.23.8 checks public KDoc, size and complexity. Android Lint fails warnings. Production files cannot import test APIs. |
+| Types and format | Kotlin compilation treats warnings as errors. ktlint 1.8.0 checks formatting. Each Kotlin source file is limited to 500 lines. |
 | Dependencies | Gradle 9.6 strict locks, artifact verification and buildHealth dependency analysis. |
-| Advisories and licenses | OSV scans both Gradle locks and the complete verification inventory. |
+| Advisories and licenses | OSV recursively scans the repository, including both Gradle locks and the complete verification inventory. |
 | Coverage | AGP 9.5.3 and JaCoCo 0.8.16 measure Android instrumentation on the installed debug target. |
 | Hygiene | Shared repository scans and a Kotlin TODO-marker gate. |
 

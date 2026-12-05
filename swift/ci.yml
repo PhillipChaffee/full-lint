@@ -34,5 +34,5 @@ jobs:
           fetch-depth: 0
       - name: Run reference hygiene gates
         run: |
-          .full-lint/install.sh "$RUNNER_TEMP/tools" typos lychee gitleaks shellcheck shfmt actionlint markdownlint-cli2 jscpd yamllint
+          .full-lint/install.sh "$RUNNER_TEMP/tools" typos lychee gitleaks shellcheck shfmt actionlint markdownlint-cli2 jscpd yamllint osv-scanner
           PATH="$RUNNER_TEMP/tools/bin:$PATH" ./run-gates.sh hygiene

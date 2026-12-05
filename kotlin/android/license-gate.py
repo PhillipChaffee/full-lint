@@ -2,9 +2,47 @@
 
 import hashlib
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+
+def verified_artifacts(path):
+    """Accept the strict SHA-256-only Gradle verification dialect of this profile."""
+    prefix = "{https://schema.gradle.org/dependency-verification}"
+    root = ET.parse(path).getroot()
+    if root.tag != prefix + "verification-metadata" or [c.tag for c in root] != [
+        prefix + "configuration", prefix + "components"
+    ]:
+        raise ValueError("Unexpected Gradle verification document")
+    config, components = root
+    if config.attrib or components.attrib or [
+        (c.tag, c.text, c.attrib, len(c)) for c in config
+    ] != [(prefix + "verify-metadata", "true", {}, 0),
+          (prefix + "verify-signatures", "false", {}, 0)]:
+        raise ValueError("Unexpected Gradle verification trust policy")
+    fingerprints = {}
+    for component in components:
+        if component.tag != prefix + "component" or set(component.attrib) != {"group", "name", "version"}:
+            raise ValueError("Invalid verified component")
+        coordinate = ":".join(component.attrib[key] for key in ("group", "name", "version"))
+        if coordinate in fingerprints or not len(component):
+            raise ValueError(f"Duplicate or empty component: {coordinate}")
+        artifacts = {}
+        for artifact in component:
+            if artifact.tag != prefix + "artifact" or set(artifact.attrib) != {"name"} or len(artifact) != 1:
+                raise ValueError(f"Unexpected artifact verification in {coordinate}")
+            name = artifact.attrib["name"]
+            digest, = artifact
+            value = digest.get("value", "")
+            if (name in artifacts or digest.tag != prefix + "sha256" or len(digest)
+                    or set(digest.attrib) - {"value", "origin"}
+                    or not re.fullmatch("[0-9a-f]{64}", value)):
+                raise ValueError(f"Unexpected trusted digest for {coordinate}: {name}")
+            artifacts[name] = [value]
+        fingerprints[coordinate] = artifacts
+    return fingerprints
 
 
 def main():
@@ -27,14 +65,7 @@ def main():
                     source.name + ":" + scope for scope in configuration.split(",")
                 )
         expected[source.resolve()] = coordinates
-    document = ET.parse(verification)
-    fingerprints = {}
-    for component in document.findall(".//{*}component"):
-        coordinate = ":".join(component.attrib[key] for key in ("group", "name", "version"))
-        fingerprints[coordinate] = {
-            artifact.attrib["name"]: sorted(x.attrib["value"] for x in artifact.findall("{*}sha256"))
-            for artifact in component.findall("{*}artifact")
-        }
+    fingerprints = verified_artifacts(verification)
     expected[verification.resolve()] = set(fingerprints)
     scanned = set()
     seen = set()

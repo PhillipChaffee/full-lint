@@ -10,7 +10,8 @@ from pathlib import Path
 policy, fixture, evidence = map(Path, sys.argv[1:])
 target = "com.googlecode.juniversalchardet:juniversalchardet:1.0.3"
 original_report = json.loads(evidence.read_text())
-for mutation in ("control", "release", "scope", "version", "hash", "artifact", "advisory", "missing"):
+for mutation in ("control", "release", "scope", "version", "hash", "additional-hash",
+                 "trusted-artifact", "artifact", "advisory", "missing"):
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         report = copy.deepcopy(original_report)
@@ -26,6 +27,12 @@ for mutation in ("control", "release", "scope", "version", "hash", "artifact", "
                 contents = contents.replace("757bfe906193b8b651e79dc26cd67d6b55d0770a2cdfb0381591504f779d4a76", "0" * 64)
             if mutation == "artifact":
                 contents = contents.replace('name="juniversalchardet-1.0.3.jar"', 'name="added.jar"')
+            if mutation == "additional-hash" and relative.endswith(".xml"):
+                start = contents.index('<sha256 value="757bfe')
+                contents = contents[:start] + contents[start:].replace(
+                    "/>", '><also-trust value="' + "0" * 64 + '"/></sha256>', 1)
+            if mutation == "trusted-artifact" and relative.endswith(".xml"):
+                contents = contents.replace("</configuration>", '<trusted-artifacts><trust group="example"/></trusted-artifacts></configuration>')
             destination.write_text(contents)
         if mutation == "missing":
             report["results"].pop()

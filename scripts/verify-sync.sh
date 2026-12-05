@@ -129,6 +129,10 @@ go/.typos.toml	kotlin/init-kotlin-repo/templates/.full-lint/.typos.toml
 swift/mutation-gate.sh	swift/init-swift-repo/templates/mutation-gate.sh
 swift/unused-gate.py	swift/init-swift-repo/templates/unused-gate.py
 kotlin/android/.gitattributes	kotlin/init-kotlin-repo/templates/.gitattributes
+lib/native-scan.py	kotlin/init-kotlin-repo/templates/.full-lint/lib/native-scan.py
+lib/native-scan.py	swift/init-swift-repo/templates/.full-lint/lib/native-scan.py
+kotlin/file-size.py	kotlin/init-kotlin-repo/templates/file-size.py
+swift/locked-resolution.py	swift/init-swift-repo/templates/locked-resolution.py
 PAIRINGS
 )
 

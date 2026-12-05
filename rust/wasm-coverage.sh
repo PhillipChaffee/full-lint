@@ -6,6 +6,14 @@ manifest=${1:?missing Cargo manifest}
 package=${2:?missing package name}
 features=()
 if [[ -n ${3:-} ]]; then features=(--features "$3"); fi
+case ${4:-enabled} in
+enabled) ;;
+disabled) features+=(--no-default-features) ;;
+*)
+	echo "Invalid default feature selection" >&2
+	exit 2
+	;;
+esac
 [[ $(cargo llvm-cov --version) == 'cargo-llvm-cov 0.9.0' ]]
 [[ $(wasm-bindgen-test-runner --version) == 'wasm-bindgen-test-runner 0.2.129' ]]
 sysroot=$(rustc "+$nightly" --print sysroot)

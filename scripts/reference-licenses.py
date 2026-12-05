@@ -34,5 +34,6 @@ with tempfile.TemporaryDirectory() as directory:
         subprocess.run([sys.executable, android / "license-gate.py", output,
                         base / "gradle.lockfile", base / "gradle/verification-metadata.xml"], check=True)
         if base == android:
+            subprocess.run([sys.executable, root / "tests/native-recursive-scan.py", output], check=True)
             subprocess.run([sys.executable, root / "tests/android-license-policy.py",
                             android / "license-gate.py", android, output], check=True)

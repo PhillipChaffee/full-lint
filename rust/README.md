@@ -319,6 +319,7 @@ coverage to every code run. List each package and feature combination.
 manifest = "Cargo.toml"
 package = "browser-bridge"
 features = "web"
+default-features = false # Omit to use Cargo defaults.
 ```
 
 The reusable Rust workflow installs the coverage-only nightly and runner.

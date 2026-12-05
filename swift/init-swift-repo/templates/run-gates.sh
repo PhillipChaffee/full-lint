@@ -19,6 +19,13 @@ gate code todo-policy 'rc=0; git -c submodule.recurse=false grep --untracked -nE
 # SwiftPM lockfiles need the dedicated Trivy and license gates above. The
 # remaining repository hygiene tools run in the Linux job.
 register_hygiene language-supplies-dependency-scans
+gate hygiene recursive-dependencies 'python3 "$FULL_LINT_ROOT/lib/native-scan.py" swift "$license_allow"'
 indices=$(select_gates "$@") || exit 2
 read -r -a selected <<<"$(echo "$indices" | tr '\n' ' ')"
+for index in "${selected[@]}"; do
+	if [[ ${gate_groups[$index]} == code ]]; then
+		python3 locked-resolution.py || exit 1
+		break
+	fi
+done
 run_gates 0 "${selected[@]}"
