@@ -58,22 +58,52 @@
 +        .context("invalid coverage module signature")?;
 @@ -850 +856,0 @@
 -    let mut profraw = std::fs::File::create(profraw_path)?;
-@@ -855,4 +861,14 @@
+@@ -855,4 +861,44 @@
 -    // Warnings about empty data should have already been handled by
 -    // the client
 -
 -    profraw.write_all(&data)?;
-+    anyhow::ensure!(!data.is_empty(), "empty browser profile");
-+    std::fs::write(&profraw_path, data).context("writing browser profile")?;
-+    let tool = env::var_os("FULL_LINT_LLVM_PROFDATA").context("missing llvm-profdata")?;
-+    let output = process::Command::new(tool)
-+        .args(["merge", "-o", "-"])
-+        .arg(&profraw_path)
-+        .stdout(process::Stdio::null())
-+        .output()
-+        .context("validating browser profile")?;
++    // LLVM's merge also accepts text profiles, including a single newline.
++    // minicov emits INSTR_PROF_RAW_MAGIC_32 in wasm32's little-endian order.
 +    anyhow::ensure!(
-+        output.status.success(),
-+        "invalid browser profile: {}",
-+        String::from_utf8_lossy(&output.stderr)
++        data.starts_with(b"\x81Rforpl\xff"),
++        "invalid browser profile: expected wasm32 raw instrumentation data"
 +    );
++    std::fs::write(&profraw_path, data).context("writing browser profile")?;
++    validate_browser_profile(Path::new(&profraw_path))
++}
++
++fn validate_browser_profile(raw: &Path) -> anyhow::Result<()> {
++    let tool = env::var_os("FULL_LINT_LLVM_PROFDATA").context("missing llvm-profdata")?;
++    let indexed = tempfile::NamedTempFile::new()?;
++    let merged = process::Command::new(&tool)
++        .args(["merge", "-o"])
++        .arg(indexed.path())
++        .arg(raw)
++        .output()
++        .context("merging browser profile")?;
++    anyhow::ensure!(
++        merged.status.success(),
++        "invalid browser profile: {}",
++        String::from_utf8_lossy(&merged.stderr)
++    );
++    let summary = process::Command::new(tool)
++        .arg("show")
++        .arg(indexed.path())
++        .output()
++        .context("reading browser profile summary")?;
++    anyhow::ensure!(
++        summary.status.success(),
++        "invalid browser profile summary: {}",
++        String::from_utf8_lossy(&summary.stderr)
++    );
++    let counts = std::str::from_utf8(&summary.stdout)?;
++    for field in ["Total functions: ", "Total count: "] {
++        let count = counts.lines().find_map(|line| line.strip_prefix(field));
++        anyhow::ensure!(
++            count
++                .and_then(|value| value.parse::<u64>().ok())
++                .is_some_and(|n| n > 0),
++            "invalid browser profile: expected positive {field}got {count:?}"
++        );
++    }

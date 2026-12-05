@@ -8,7 +8,7 @@ use wasm_coverage_proof::bridge_value;
     module = "/tests/profile-delivery.js"
 )]
 extern "C" {
-    fn configure_delivery(corrupt: bool, missing: bool);
+    fn configure_delivery(corrupt: bool, missing: bool, empty_text: bool, empty_raw: bool);
 }
 
 #[wasm_bindgen_test]
@@ -16,6 +16,8 @@ fn accepts_negative() {
     configure_delivery(
         cfg!(feature = "invalid-profile"),
         cfg!(feature = "missing-profile"),
+        cfg!(feature = "empty-text-profile"),
+        cfg!(feature = "empty-raw-profile"),
     );
     assert_eq!(bridge_value(false), 7);
 }
