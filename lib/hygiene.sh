@@ -23,7 +23,7 @@ osv_scan() {
 		report=$(mktemp "target/osv/$mode.XXXXXXXX")
 		osv-scanner scan -r . "${args[@]}" --all-packages --format json "$@" >"$report" || rc=$?
 		local status=0
-		python3 "$FULL_LINT_ROOT/rust/osv-review.py" "$report" "$rc" "$(cfg deny.toml)" || status=$?
+		python3 "$FULL_LINT_ROOT/rust/osv-review.py" "$report" "$rc" "$(cfg deny.toml)" "$mode" || status=$?
 		mv "$report" "target/osv/$mode.json"
 		return "$status"
 	fi

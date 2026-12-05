@@ -559,7 +559,9 @@ The reported expression must also be allowed by the Rust license policy,
 globally or by an exact-version exception. Each `[[maintenance]]` row
 requires a crate name, version, checksum, advisory `id` and an `expires`
 date. The parser accepts only informational unmaintained records without
-severity. It checks the complete root lock inventory, reports accepted
+severity. It verifies each Git-visible Cargo and npm lock inventory and
+requires license evidence for each registry release in license mode.
+Local Cargo packages use their manifest license checks. It reports accepted
 findings and fails on the expiration date. Other ecosystems retain the
 ordinary OSV checks. Raw scans appear in `target/osv/`.
 

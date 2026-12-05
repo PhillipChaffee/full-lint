@@ -27,9 +27,26 @@ class ReviewTests(unittest.TestCase):
         self.policy = {"license": [{**release, "spdx": "Zlib"}],
                        "maintenance": [{**release, "id": "RUSTSEC-TEST", "expires": date(2027, 3, 4)}]}
         self.deny = {"licenses": {"allow": ["Zlib"]}}
+        self.source = Path("Cargo.lock").resolve()
+        self.expected = {self.source: {("crates.io", "fixture", "1.0.0"): release}}
 
     def check(self, today=date(2026, 12, 4)):
-        return review(self.report, self.policy, self.deny, self.lock, today)
+        return review(self.report, self.policy, self.deny, self.expected, today, "licenses")
+
+    def test_missing_npm_source_or_package(self):
+        npm = Path("browser/package-lock.json").resolve()
+        self.expected[npm] = {("npm", "module", "1.0.0"): {}}
+        with self.assertRaises(ValueError):
+            self.check()
+        self.report["results"].append({"source": {"path": str(npm)}, "packages": []})
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_missing_license_evidence(self):
+        self.item.pop("license_violations")
+        self.item["licenses"] = []
+        with self.assertRaises(ValueError):
+            self.check()
 
     def test_approved_and_expiration(self):
         self.assertEqual(self.check(), 2)
@@ -44,7 +61,7 @@ class ReviewTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.check()
                 self.item["package"][field] = old
-        self.lock["package"][0]["checksum"] = "changed"
+        self.expected[self.source][("crates.io", "fixture", "1.0.0")]["checksum"] = "changed"
         with self.assertRaises(ValueError):
             self.check()
 
@@ -69,7 +86,7 @@ class ReviewTests(unittest.TestCase):
     def test_scanner_errors_and_missing_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
             def run(status):
-                return subprocess.run([sys.executable, str(SCRIPT), "raw.json", status, "deny.toml"],
+                return subprocess.run([sys.executable, str(SCRIPT), "raw.json", status, "deny.toml", "licenses"],
                                       cwd=directory, capture_output=True, text=True)
 
             error = run("127")
@@ -77,10 +94,11 @@ class ReviewTests(unittest.TestCase):
             self.assertIn("OSV scanner failed with status 127", error.stderr)
             self.assertNotEqual(run("0").returncode, 0)
             root = Path(directory)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             (root / "Cargo.lock").write_text("package = []")
             (root / "full-lint-rust-osv.toml").write_text("")
             (root / "deny.toml").write_text("[licenses]\nallow = []")
-            (root / "raw.json").write_text('{"results":[]}')
+            (root / "raw.json").write_text('{"results":[{"source":{"path":"Cargo.lock"},"packages":[]}]}')
             error = run("1")
             self.assertNotEqual(error.returncode, 0)
             self.assertIn("without a reported finding", error.stderr)
