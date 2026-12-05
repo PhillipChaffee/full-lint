@@ -62,6 +62,7 @@ def install(root: Path, directory: str, name: str) -> None:
     # Rust's shared gate derives first-party package names from the workspace lock.
     # Its registry allowlist and scanner pins match the standalone TS profile.
     workflow = re.sub(r"run: osv-scanner scan -r \. --licenses=.*", "run: ./gates license-check", workflow)
+    workflow = workflow.replace("run: osv-scanner scan -r .\n", "run: ./gates advisories\n")
     markdown = "git ls-files -z --cached --others --exclude-standard -- '*.md' | xargs -0 -r markdownlint-cli2 --no-globs --"
     workflow = workflow.replace('markdownlint-cli2 "**/*.md"', markdown)
     runner = (TEMPLATES / "run-gates.sh").read_text()
@@ -69,6 +70,8 @@ def install(root: Path, directory: str, name: str) -> None:
                     runner, flags=re.MULTILINE)
     runner = runner.replace('"npm run ', f'"npm --prefix {directory} run ')
     runner = runner.replace('"npm test"', f'"npm --prefix {directory} test"')
+    runner = runner.replace('add "advisories" "osv-scanner scan -r ."',
+                            'add "advisories" "./gates advisories"')
     runner = re.sub(r'^add "license-check" .*$', 'add "license-check" "./gates license-check"',
                     runner, flags=re.MULTILINE)
     files[root / "browser-gates.sh"] = runner
@@ -80,13 +83,18 @@ def install(root: Path, directory: str, name: str) -> None:
                    ".jscpd.json", ".yamllint.yaml", "lychee.toml"):
         if not (root / shared).exists():
             files[root / shared] = (TEMPLATES / shared).read_text()
+    advisory_files = {root / "browser-gates.sh", root / ".github/workflows/browser-typescript.yml"}
+    upgrades = set()
     for path, content in files.items():
         if not path.resolve().is_relative_to(root):
             raise ValueError(f"generated path escapes the worktree: {path}")
         if path.exists() and path.read_text() != content:
+            if path in advisory_files and path.read_text() == content.replace("./gates advisories", "osv-scanner scan -r ."):
+                upgrades.add(path)
+                continue
             raise ValueError(f"existing file differs from generated profile: {path}")
     for path, content in files.items():
-        if not path.exists():
+        if not path.exists() or path in upgrades:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
     (root / "browser-gates.sh").chmod(0o755)

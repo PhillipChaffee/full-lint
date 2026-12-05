@@ -553,6 +553,16 @@ cargo deny --locked --workspace --config rust/deny.toml check licenses
 cargo deny --locked --workspace --config rust/deny.toml check bans
 ```
 
+A Rust consumer can declare exact reviews in `full-lint-rust-osv.toml`.
+Each `[[license]]` row names a crate, version, lock checksum and `spdx`.
+The reported expression must also be allowed by the Rust license policy,
+globally or by an exact-version exception. Each `[[maintenance]]` row
+requires a crate name, version, checksum, advisory `id` and an `expires`
+date. The parser accepts only informational unmaintained records without
+severity. It checks the complete root lock inventory, reports accepted
+findings and fails on the expiration date. Other ecosystems retain the
+ordinary OSV checks. Raw scans appear in `target/osv/`.
+
 Remedy: bump or replace the flagged crate; ignore an advisory only with its
 parsed id and a reason carrying the review date; a truly unavoidable
 duplicate version goes in `[bans] skip-tree` with its reason. Measured wall

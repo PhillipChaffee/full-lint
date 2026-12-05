@@ -12,7 +12,7 @@ const code = ["npm ci", "npm run format:check", "npm run typecheck", "npm run li
   "npm test", "npm run knip", "npm run lint:lockfile", "npm run lint:graph"];
 const hygiene = [
   /^typos$/, /^git ls-files .*markdownlint-cli2 /, /^lychee --no-progress \.$/,
-  /^gitleaks detect /, /^rc=0; grep -rPn /, /^jscpd$/, /^osv-scanner scan -r \.$/,
+  /^gitleaks detect /, /^rc=0; grep -rPn /, /^jscpd$/, /^\.\/gates advisories$/,
   /^\.\/gates license-check$/, /^git ls-files .*shellcheck /, /^git ls-files .*shfmt -d /,
   /^yamllint /, /^actionlint /,
 ];

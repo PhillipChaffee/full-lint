@@ -30,6 +30,8 @@ jobs:
         run: tests/install.sh
       - name: Rust and browser composition contract
         run: tests/composition.sh
+      - name: Exact Rust dependency reviews
+        run: python3 tests/rust-osv-review.py
       - name: Rust gate scope self-test (tests/rust-gates.sh)
         run: tests/rust-gates.sh
       - name: Install pinned hygiene tools
