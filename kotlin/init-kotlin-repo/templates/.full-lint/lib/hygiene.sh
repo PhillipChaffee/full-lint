@@ -11,10 +11,22 @@ hygiene_tools=(typos markdownlint-cli2 lychee gitleaks jscpd osv-scanner shellch
 osv_excludes=()
 
 osv_scan() {
-	local args=() dir
+	local args=() dir report arg mode=advisories rc=0
 	for dir in "${osv_excludes[@]}"; do
 		args+=(--experimental-exclude "$dir")
 	done
+	if [[ ${lang:-} == rust && -f full-lint-rust-osv.toml ]]; then
+		for arg in "$@"; do
+			[[ "$arg" != --licenses=* ]] || mode=licenses
+		done
+		mkdir -p target/osv
+		report=$(mktemp "target/osv/$mode.XXXXXXXX")
+		osv-scanner scan -r . "${args[@]}" --all-packages --format json "$@" >"$report" || rc=$?
+		local status=0
+		python3 "$FULL_LINT_ROOT/rust/osv-review.py" "$report" "$rc" "$(cfg deny.toml)" "$mode" || status=$?
+		mv "$report" "target/osv/$mode.json"
+		return "$status"
+	fi
 	osv-scanner scan -r . "${args[@]}" "$@"
 }
 
