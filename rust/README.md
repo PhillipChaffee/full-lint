@@ -322,12 +322,14 @@ features = "web"
 default-features = false # Omit to use Cargo defaults.
 ```
 
-The reusable Rust workflow installs the coverage-only nightly and runner.
+The reusable Rust workflow installs the coverage-only nightly. The gate caches
+a runner built from the checksum-verified wasm-bindgen-cli 0.2.129 crate and
+its published lockfile. Each successful headless browser test binary waits
+for its server to write and validate its own LLVM profile before teardown.
 For local runs, install a matching browser and WebDriver, then run:
 
 ```sh
 rustup toolchain install nightly-2026-06-01 --profile minimal --target wasm32-unknown-unknown --component llvm-tools-preview
-cargo +1.98.0 install --locked --version 0.2.129 wasm-bindgen-cli
 ./gates wasm-coverage
 ```
 

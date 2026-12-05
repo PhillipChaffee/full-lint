@@ -21,6 +21,21 @@ grep -Fx 'lines: 8/8' "$work/green"
 grep -Fx 'regions: 8/8' "$work/green"
 grep -Fx 'functions: 2/2' "$work/green"
 grep -Fx 'branches: 2/2' "$work/green"
+for binary in wasm negative; do
+	grep -E "Validated browser profile for .*/${binary}-[[:xdigit:]]+\.wasm$" "$work/green"
+done
+if gate invalid-profile >"$work/invalid" 2>&1; then exit 1; fi
+grep -F 'invalid browser profile' "$work/invalid"
+grep -E 'running .*/negative-[[:xdigit:]]+\.wasm' "$work/invalid"
+for fault in empty-text-profile empty-raw-profile; do
+	if gate "$fault" >"$work/$fault" 2>&1; then exit 1; fi
+	grep -E 'running .*/negative-[[:xdigit:]]+\.wasm' "$work/$fault"
+done
+grep -F 'expected wasm32 raw instrumentation data' "$work/empty-text-profile"
+grep -F 'expected positive Total functions' "$work/empty-raw-profile"
+if WASM_BINDGEN_TEST_TIMEOUT=5 gate missing-profile >"$work/missing" 2>&1; then exit 1; fi
+grep -F 'browser profile was not acknowledged before teardown' "$work/missing"
+grep -E 'running .*/negative-[[:xdigit:]]+\.wasm' "$work/missing"
 if CHROMEDRIVER="$work/nonexistent-driver" gate complete >"$work/broken" 2>&1; then exit 1; fi
 grep -F 'nonexistent-driver' "$work/broken"
 gate complete,no-default-proof disabled >"$work/no-default" 2>&1 || {
