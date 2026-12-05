@@ -11,6 +11,7 @@ default-marker = []
 no-default-proof = []
 complete = []
 invalid-profile = ["complete"]
+missing-profile = ["complete"]
 
 [dependencies]
 wasm-library-proof = { path = "library" }

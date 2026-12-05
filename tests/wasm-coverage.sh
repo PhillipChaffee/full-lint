@@ -27,6 +27,9 @@ done
 if gate invalid-profile >"$work/invalid" 2>&1; then exit 1; fi
 grep -F 'invalid browser profile' "$work/invalid"
 grep -E 'running .*/negative-[[:xdigit:]]+\.wasm' "$work/invalid"
+if WASM_BINDGEN_TEST_TIMEOUT=5 gate missing-profile >"$work/missing" 2>&1; then exit 1; fi
+grep -F 'browser profile was not acknowledged before teardown' "$work/missing"
+grep -E 'running .*/negative-[[:xdigit:]]+\.wasm' "$work/missing"
 if CHROMEDRIVER="$work/nonexistent-driver" gate complete >"$work/broken" 2>&1; then exit 1; fi
 grep -F 'nonexistent-driver' "$work/broken"
 gate complete,no-default-proof disabled >"$work/no-default" 2>&1 || {
