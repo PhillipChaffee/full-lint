@@ -131,10 +131,9 @@ jobs:
         run: tests/composition-coverage.sh
       - name: Exercise the composed browser package
         run: tests/browser-composition.sh
-      - name: Install the Wasm coverage runner and pinned compiler
+      - name: Install the pinned Wasm coverage compiler
         run: |
           rustup toolchain install nightly-2026-06-01 --profile minimal --target wasm32-unknown-unknown --component llvm-tools-preview
-          cargo +1.98.0 install --locked --version 0.2.129 wasm-bindgen-cli
       - name: Exercise Wasm coverage in Chrome
         run: |
           CHROMEDRIVER=$(command -v chromedriver)

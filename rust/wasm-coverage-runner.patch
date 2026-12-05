@@ -1,0 +1,79 @@
+--- a/src/wasm_bindgen_test_runner.rs
++++ b/src/wasm_bindgen_test_runner.rs
+@@ -410 +410 @@
+-            headless::run(&addr, &shell, &timeouts, cli.nocapture)?;
++            headless::run(&addr, &shell, &timeouts, cli.nocapture, None)?;
+@@ -416,0 +417,2 @@
++            let binary = cli.file.clone();
++            let (profile_tx, profile_rx) = std::sync::mpsc::channel();
+@@ -432,0 +435 @@
++                profile_tx,
+@@ -451 +454,3 @@
+-            headless::run(&addr, &shell, &timeouts, nocapture)?;
++            headless::run(&addr, &shell, &timeouts, nocapture, Some(profile_rx))
++                .with_context(|| format!("running {}", binary.display()))?;
++            println!("Validated browser profile for {}", binary.display());
+--- a/src/wasm_bindgen_test_runner/headless.rs
++++ b/src/wasm_bindgen_test_runner/headless.rs
+@@ -73,0 +74 @@
++    profile: Option<mpsc::Receiver<Result<(), String>>>,
+@@ -321,0 +323,7 @@
++    // Keep the session and server alive after the DOM reports success.
++    if let Some(profile) = profile {
++        profile
++            .recv_timeout(timeouts.test.saturating_sub(start.elapsed()))
++            .context("browser profile was not acknowledged before teardown")?
++            .map_err(Error::msg)?;
++    }
+--- a/src/wasm_bindgen_test_runner/server.rs
++++ b/src/wasm_bindgen_test_runner/server.rs
+@@ -2 +2 @@
+-use std::io::{Read, Write};
++use std::io::Read;
+@@ -21,0 +22 @@
++    profile: std::sync::mpsc::Sender<Result<(), String>>,
+@@ -707,7 +708,8 @@
+-            let module_signature = request
+-                .header("Module-Signature")
+-                .expect("sent coverage data without module signature")
+-                .parse()
+-                .expect("sent invalid module signature");
+-
+-            return if let Err(e) = handle_coverage_dump(module_signature, request) {
++            let result = handle_coverage_dump(request);
++            let _ = profile.send(
++                result
++                    .as_ref()
++                    .map(|_| ())
++                    .map_err(|e| format!("browser profile: {e:#}")),
++            );
++            return if let Err(e) = result {
+@@ -839 +841,6 @@
+-fn handle_coverage_dump(module_signature: u64, request: &Request) -> anyhow::Result<()> {
++fn handle_coverage_dump(request: &Request) -> anyhow::Result<()> {
++    let module_signature = request
++        .header("Module-Signature")
++        .context("missing coverage module signature")?
++        .parse()
++        .context("invalid coverage module signature")?;
+@@ -850 +856,0 @@
+-    let mut profraw = std::fs::File::create(profraw_path)?;
+@@ -855,4 +861,14 @@
+-    // Warnings about empty data should have already been handled by
+-    // the client
+-
+-    profraw.write_all(&data)?;
++    anyhow::ensure!(!data.is_empty(), "empty browser profile");
++    std::fs::write(&profraw_path, data).context("writing browser profile")?;
++    let tool = env::var_os("FULL_LINT_LLVM_PROFDATA").context("missing llvm-profdata")?;
++    let output = process::Command::new(tool)
++        .args(["merge", "-o", "-"])
++        .arg(&profraw_path)
++        .stdout(process::Stdio::null())
++        .output()
++        .context("validating browser profile")?;
++    anyhow::ensure!(
++        output.status.success(),
++        "invalid browser profile: {}",
++        String::from_utf8_lossy(&output.stderr)
++    );

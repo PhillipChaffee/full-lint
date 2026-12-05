@@ -21,6 +21,12 @@ grep -Fx 'lines: 8/8' "$work/green"
 grep -Fx 'regions: 8/8' "$work/green"
 grep -Fx 'functions: 2/2' "$work/green"
 grep -Fx 'branches: 2/2' "$work/green"
+for binary in wasm negative; do
+	grep -E "Validated browser profile for .*/${binary}-[[:xdigit:]]+\.wasm$" "$work/green"
+done
+if gate invalid-profile >"$work/invalid" 2>&1; then exit 1; fi
+grep -F 'invalid browser profile' "$work/invalid"
+grep -E 'running .*/negative-[[:xdigit:]]+\.wasm' "$work/invalid"
 if CHROMEDRIVER="$work/nonexistent-driver" gate complete >"$work/broken" 2>&1; then exit 1; fi
 grep -F 'nonexistent-driver' "$work/broken"
 gate complete,no-default-proof disabled >"$work/no-default" 2>&1 || {
