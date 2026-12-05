@@ -11,10 +11,22 @@ hygiene_tools=(typos markdownlint-cli2 lychee gitleaks jscpd osv-scanner shellch
 osv_excludes=()
 
 osv_scan() {
-	local args=() dir
+	local args=() dir report arg mode=advisories rc=0
 	for dir in "${osv_excludes[@]}"; do
 		args+=(--experimental-exclude "$dir")
 	done
+	if [[ ${lang:-} == rust && -f full-lint-rust-osv.toml ]]; then
+		for arg in "$@"; do
+			[[ "$arg" != --licenses=* ]] || mode=licenses
+		done
+		mkdir -p target/osv
+		report=$(mktemp "target/osv/$mode.XXXXXXXX")
+		osv-scanner scan -r . "${args[@]}" --all-packages --format json "$@" >"$report" || rc=$?
+		local status=0
+		python3 "$FULL_LINT_ROOT/rust/osv-review.py" "$report" "$rc" "$(cfg deny.toml)" "$mode" || status=$?
+		mv "$report" "target/osv/$mode.json"
+		return "$status"
+	fi
 	osv-scanner scan -r . "${args[@]}" "$@"
 }
 
@@ -22,7 +34,7 @@ osv_scan() {
 shell_files() {
 	{
 		git ls-files -- '*.sh'
-		[[ -f gates ]] && echo gates
+		if [[ -f gates ]]; then echo gates; fi
 	} | sort -u
 }
 
@@ -81,12 +93,14 @@ license_check() {
 # shellcheck disable=SC2016
 register_hygiene() {
 	gate hygiene spell-check 'typos --config "$(cfg .typos.toml)"'
-	gate hygiene markdown-lint 'markdownlint-cli2 --config "$(cfg .markdownlint-cli2.jsonc)" "**/*.md" "#target"'
+	gate hygiene markdown-lint 'git ls-files -z --cached --others --exclude-standard -- "*.md" ":(exclude)target/**" | xargs -0 -r markdownlint-cli2 --config "$(cfg .markdownlint-cli2.jsonc)" --no-globs --'
 	gate hygiene link-check 'lychee --no-progress --config "$(cfg lychee.toml)" .'
 	gate hygiene secret-scan 'gitleaks detect --source . --redact --config "$(cfg .gitleaks.toml)"'
 	gate hygiene duplication 'jscpd --config "$(cfg .jscpd.json)" .'
-	gate hygiene advisories osv_scan
-	gate hygiene license-check license_check
+	if [[ $# -eq 0 ]]; then
+		gate hygiene advisories osv_scan
+		gate hygiene license-check license_check
+	fi
 	gate hygiene shell-lint 'shell_files | xargs -r -d "\n" shellcheck'
 	gate hygiene shell-format 'shell_files | xargs -r -d "\n" shfmt -d'
 	gate hygiene workflow-yaml-lint workflow_yaml_lint

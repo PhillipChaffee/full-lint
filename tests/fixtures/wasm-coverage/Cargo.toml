@@ -1,0 +1,18 @@
+[package]
+name = "wasm-coverage-proof"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[features]
+default = ["default-marker"]
+default-marker = []
+no-default-proof = []
+complete = []
+
+[dependencies]
+wasm-library-proof = { path = "library" }
+
+[dev-dependencies]
+wasm-bindgen-test = "=0.3.79"

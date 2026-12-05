@@ -309,6 +309,41 @@ with one untested function exits 1 under the three-axis gate at
 86.36%/75.00%/86.36% — the gate fails the build under 95% (that is its
 acceptance test).
 
+### Browser Wasm coverage
+
+Commit `full-lint-wasm.toml` at the consumer workspace root to add Wasm
+coverage to every code run. List each package and feature combination.
+
+```toml
+[[target]]
+manifest = "Cargo.toml"
+package = "browser-bridge"
+features = "web"
+default-features = false # Omit to use Cargo defaults.
+```
+
+The reusable Rust workflow installs the coverage-only nightly and runner.
+For local runs, install a matching browser and WebDriver, then run:
+
+```sh
+rustup toolchain install nightly-2026-06-01 --profile minimal --target wasm32-unknown-unknown --component llvm-tools-preview
+cargo +1.98.0 install --locked --version 0.2.129 wasm-bindgen-cli
+./gates wasm-coverage
+```
+
+Lock wasm-bindgen-test 0.3.79. Browser tests declare
+`wasm_bindgen_test_configure!(run_in_browser)`. The gate builds the locked
+minicov runtime and links its archive into intermediate shared libraries as
+well as test executables. The fixture in `tests/fixtures/wasm-coverage`
+exercises a dependency that emits both a shared library and a Rust library.
+Set `CHROMEDRIVER` to the driver path when selecting Chrome explicitly.
+See the [wasm-bindgen coverage guide](https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/coverage.html).
+
+In headless Chrome, the fixture measured 7/8 lines, 7/8 regions and 1/2
+branches with one arm untested. A second test restored 8/8 lines, 8/8
+regions, 2/2 branches and 2/2 functions. Each measurable axis must reach
+95%. Missing executable coverage and tool failures fail the gate.
+
 ### Tests — mutation testing (cargo-mutants, scheduled nightly)
 
 `cargo-mutants` mutates the workspace source (operators, literals, arm
@@ -508,14 +543,27 @@ entry, which a repo's own `deny.toml` replaces). It adds what osv-scanner cannot
 yanked releases (denied — a yanked release is a recall), unmaintained and
 unsound advisories on direct dependencies, banned crates with their
 replacement, duplicate-version convergence, and unknown registries or git
-sources. One gate per check (`deny-advisories`, `deny-licenses`,
+sources. All three checks select every workspace member, including members that
+the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
 `deny-bans`) so a failure names its gate.
 
 ```bash
-cargo deny --config rust/deny.toml check advisories
-cargo deny --config rust/deny.toml check licenses
-cargo deny --config rust/deny.toml check bans
+cargo deny --locked --workspace --config rust/deny.toml check advisories
+cargo deny --locked --workspace --config rust/deny.toml check licenses
+cargo deny --locked --workspace --config rust/deny.toml check bans
 ```
+
+A Rust consumer can declare exact reviews in `full-lint-rust-osv.toml`.
+Each `[[license]]` row names a crate, version, lock checksum and `spdx`.
+The reported expression must also be allowed by the Rust license policy,
+globally or by an exact-version exception. Each `[[maintenance]]` row
+requires a crate name, version, checksum, advisory `id` and an `expires`
+date. The parser accepts only informational unmaintained records without
+severity. It verifies each Git-visible Cargo and npm lock inventory and
+requires license evidence for each registry release in license mode.
+Local Cargo packages use their manifest license checks. It reports accepted
+findings and fails on the expiration date. Other ecosystems retain the
+ordinary OSV checks. Raw scans appear in `target/osv/`.
 
 Remedy: bump or replace the flagged crate; ignore an advisory only with its
 parsed id and a reason carrying the review date; a truly unavoidable

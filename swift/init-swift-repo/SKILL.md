@@ -1,0 +1,20 @@
+---
+name: init-swift-repo
+description: Install and verify the reference gates for an authored SwiftPM iOS adapter.
+---
+
+# Bootstrap the iOS adapter
+
+Start in the new adapter package root. Copy the contents of this skill's
+`templates/`, including hidden files, to the root. Move `ci.yml` to
+`.github/workflows/swift.yml`. Preserve the relative paths inside `.full-lint`.
+Keep executable permissions on the scripts.
+
+Run `./install-tools.sh <tool-directory>` on an ARM64 macOS host with Xcode
+27.2 and Swift 6.4.2. Put that directory on PATH. Set SWIFT_SCHEME to the
+package library scheme and IOS_SIMULATOR_ID to the identifier of an available
+iOS simulator. Run `./run-gates.sh code`. Add production Swift sources to the
+package's library targets and keep their tests in test targets.
+
+On Linux install the pinned tools and run the hygiene command shown in
+the template workflow. Resolve all findings before the first commit.

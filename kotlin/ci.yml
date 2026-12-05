@@ -1,0 +1,33 @@
+name: Kotlin adapter
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install analysis tools
+        run: |
+          ./install-tools.sh "$RUNNER_TEMP/kotlin-tools"
+          .full-lint/install.sh "$RUNNER_TEMP/tools" typos lychee gitleaks shellcheck shfmt actionlint markdownlint-cli2 jscpd yamllint osv-scanner
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/kotlin-tools/gradle-9.6.0/bin" >> "$GITHUB_PATH"
+          echo "KOTLIN_TOOLS=$RUNNER_TEMP/kotlin-tools" >> "$GITHUB_ENV"
+      - name: Boot Android test device
+        run: |
+          sdkmanager "platforms;android-37" "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | avdmanager create avd -n adapter -k "system-images;android-35;google_apis;x86_64"
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd adapter -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb wait-for-device
+          until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do sleep 2; done
+      - name: Run adapter gates
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./run-gates.sh code
+          ./run-gates.sh hygiene

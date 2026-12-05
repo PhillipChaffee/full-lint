@@ -19,6 +19,10 @@ lang_init_check() {
 	fi
 }
 
+lang_check_members() {
+	python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py" --inheritance-only
+}
+
 prepare_gates() {
 	if [[ -f rust-toolchain.toml ]] && command -v rustup >/dev/null; then
 		rustup toolchain install
@@ -62,15 +66,18 @@ mutation_tools=(cargo-mutants)
 # shellcheck disable=SC2016
 {
 	gate code format 'cargo fmt --all -- --check'
-	gate code lint 'cargo clippy --workspace --all-targets -- -D warnings'
+	gate code lint 'cargo clippy --locked --workspace --all-targets -- -D warnings'
 	# The doc-quality lints are rustdoc's and fire under no other gate.
-	gate code doc 'RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps'
-	gate code tests 'cargo test --workspace'
+	gate code doc 'RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps'
+	gate code tests 'cargo test --locked --workspace'
 	# Gate and report in one pass: llvm-cov writes the report before it
 	# evaluates the fail-under switches, so CI can upload a failing run's
 	# report. It lands in target/ so no hygiene gate running beside it scans
 	# it.
-	gate code coverage 'cargo llvm-cov --workspace --fail-under-lines 95 --fail-under-regions 95 --fail-under-functions 95 --lcov --output-path target/lcov.info'
+	gate code coverage 'cargo llvm-cov --locked --workspace --fail-under-lines 95 --fail-under-regions 95 --fail-under-functions 95 --lcov --output-path target/lcov.info'
+	if [[ -f full-lint-wasm.toml ]]; then
+		gate code wasm-coverage 'python3 "$FULL_LINT_ROOT/rust/wasm-targets.py"'
+	fi
 	# Threshold 15 is Sonar's S3776 default, the parity anchor every
 	# language here gates at; arborist has no config file, so it lives here.
 	# Measured divergences from the spec are in rust/README.md.
@@ -79,11 +86,12 @@ mutation_tools=(cargo-mutants)
 
 	register_hygiene
 
-	gate hygiene deny-advisories 'cargo deny --config "$(cfg deny.toml)" check advisories'
-	gate hygiene deny-licenses 'cargo deny --config "$(cfg deny.toml)" check licenses'
-	gate hygiene deny-bans 'cargo deny --config "$(cfg deny.toml)" check bans'
-	gate hygiene unused-deps 'cargo shear --deny-warnings'
+	gate hygiene deny-advisories 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check advisories'
+	gate hygiene deny-licenses 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check licenses'
+	gate hygiene deny-bans 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check bans'
+	gate hygiene unused-deps 'cargo shear --locked --deny-warnings'
 	gate hygiene todo-policy 'rc=0; git grep --untracked --no-recurse-submodules -nE "TODO|FIXME" -- "*.rs" ":(exclude,glob)**/vendor/**" || rc=$?; test "$rc" -eq 1'
+	gate hygiene workspace-manifests 'python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py"'
 	gate hygiene sync-check drift_check
 }
 
@@ -111,10 +119,31 @@ lang_fix() {
 # land in target/ so no hygiene gate scans the mutated source copies.
 lang_mutation() {
 	local code=0
-	cargo mutants --output target || code=$?
+	python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py" || return $?
+	local args=(--workspace --test-workspace=true --output target --cargo-arg=--locked)
+	if [[ -n "${MUTATION_PACKAGE:-}" ]]; then
+		args[0]="--package=$MUTATION_PACKAGE"
+	fi
+	if [[ -n "${MUTATION_TEST_PACKAGE:-}" ]]; then
+		args[1]="--test-package=$MUTATION_TEST_PACKAGE"
+	fi
+	cargo mutants "${args[@]}" || code=$?
 	if [[ "$code" -ne 0 && "$code" -ne 2 ]]; then
 		echo "cargo mutants failed with exit $code"
 		return "$code"
 	fi
-	python3 -c "import json, sys; s = json.load(open('target/mutants.out/outcomes.json')); score = 100 * s['caught'] // s['total_mutants']; print('mutation score %d%% (caught %d/%d, floor 85)' % (score, s['caught'], s['total_mutants'])); sys.exit(0 if score >= 85 else 1)"
+	python3 - <<'PY'
+import json
+import sys
+
+with open("target/mutants.out/outcomes.json", encoding="utf-8") as report:
+    results = json.load(report)
+caught = results["caught"]
+total = results["total_mutants"]
+if not total:
+    sys.exit("mutation run produced no mutants")
+score = 100 * caught // total
+print(f"mutation score {score}% (caught {caught}/{total}, floor 85)")
+sys.exit(0 if score >= 85 else 1)
+PY
 }

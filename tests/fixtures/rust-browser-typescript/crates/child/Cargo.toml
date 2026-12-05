@@ -1,0 +1,13 @@
+[package]
+name = "composition-child"
+version = "0.1.0"
+edition = "2024"
+description = "Workspace fixture for lint inheritance and ordinal arithmetic"
+license = "MIT"
+repository = "https://github.com/PhillipChaffee/full-lint"
+readme = "../../README.md"
+keywords = ["testing"]
+categories = ["development-tools::testing"]
+
+[lints]
+workspace = true
