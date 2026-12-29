@@ -111,6 +111,11 @@ defect_rust() {
 		printf '\n/// Opens it.\n#[must_use]\npub fn open(held: Option<u32>) -> u32 {\n    held.unwrap()\n}\n' >>src/lib.rs
 		reason='used `unwrap\(\)`'
 		;;
+	lint/blanket-allow)
+		# It would silence the lint that asks an allow for its reason too.
+		sed -i '1a #![allow(warnings)]' src/lib.rs
+		reason='`allow` attribute without specifying a reason'
+		;;
 	doc)
 		printf '\n/// See [`Missing`].\npub const TWO: u32 = 2;\n' >>src/lib.rs
 		reason='unresolved link to `Missing`'
@@ -268,24 +273,25 @@ defect_shared() {
 	esac
 }
 
+# prove <gate>[/<another way past it>]
 prove() {
-	local gate=$1 reason='' evidence='' out rc
-	cp -R "$work/fresh" "$work/$gate" && cd "$work/$gate" || return 1
-	if ! "defect_$lang" "$gate"; then
-		echo "FAIL  $gate has no defect in tests/gates-can-fail.sh"
+	local gate=${1%%/*} reason='' evidence='' out rc
+	cp -R "$work/fresh" "$work/${1//\//-}" && cd "$work/${1//\//-}" || return 1
+	if ! "defect_$lang" "$1"; then
+		echo "FAIL  $1 has no defect in tests/gates-can-fail.sh"
 		return 1
 	fi
 	if git diff --quiet Bootstrapped && [[ -z "$(git status --porcelain)" ]]; then
-		echo "FAIL  $gate: seeding its defect changed nothing"
+		echo "FAIL  $1: seeding its defect changed nothing"
 		return 1
 	fi
 	out="$(./gates "$gate" 2>&1)"
 	rc=$?
 	if [[ "$rc" -ne 0 ]] && grep -qE "^FAIL +$gate\$" <<<"$out" && grep -qE -- "$reason" <<<"$out" && eval "${evidence:-true}"; then
-		echo "PASS  $gate fails on its defect"
+		echo "PASS  $1 fails on its defect"
 		return 0
 	fi
-	echo "FAIL  $gate: exit $rc with its defect seeded, want a failure that prints /$reason/ $evidence"
+	echo "FAIL  $1: exit $rc with its defect seeded, want a failure that prints /$reason/ $evidence"
 	printf '%s\n' "$out" | sed 's/^/      /'
 	return 1
 }
@@ -306,7 +312,9 @@ if ! ./gates >"$work/fresh.log" 2>&1; then
 fi
 echo "PASS  every gate passes on a new repo"
 
-if ./gates list | awk '$1 == "code" || $1 == "hygiene" { print $2 }' | xargs -P "$(nproc)" -I{} bash -c 'prove {}'; then
+bypasses=()
+[[ "$lang" == rust ]] && bypasses=(lint/blanket-allow)
+if { ./gates list | awk '$1 == "code" || $1 == "hygiene" { print $2 }' && printf '%s\n' "${bypasses[@]}"; } | xargs -P "$(nproc)" -I{} bash -c 'prove {}'; then
 	echo "every $lang gate passes on a new repo and fails on its defect"
 else
 	echo "some $lang gates are unproven"

@@ -69,7 +69,10 @@ mutation_tools=(cargo-mutants)
 # shellcheck disable=SC2016
 {
 	gate code format 'cargo fmt --all -- --check'
-	gate code lint 'cargo clippy --locked --workspace --all-targets -- -D warnings'
+	# Named on its own because `#![allow(warnings)]` switches off what is only
+	# a warning, the lint that asks it for a reason included. Not forbidden:
+	# clap's derive expands to an allow of its own.
+	gate code lint 'cargo clippy --locked --workspace --all-targets -- -D warnings -D clippy::allow_attributes_without_reason'
 	# The doc-quality lints are rustdoc's and fire under no other gate.
 	gate code doc 'RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps'
 	gate code tests 'cargo test --locked --workspace'
