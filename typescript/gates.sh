@@ -69,6 +69,16 @@ config_add .prettierignore typescript/.prettierignore
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
 
+# prettier does not format the CI files: yamllint's default rules want two
+# spaces before a comment and none inside braces, prettier writes one of
+# each, and no file can satisfy both. yamllint and actionlint own them.
+# prettier reads .gitignore beside the ignore file by default; naming one
+# ignore path drops that default, so both are named.
+ts_prettier() {
+	"$ts_bin/prettier" "$@" . '!.github/workflows/**' '!.gitlab-ci.yml' \
+		--ignore-path .gitignore --ignore-path "$(cfg .prettierignore)"
+}
+
 # Every boolean flag scaffold/tsconfig.json sets, bar skipLibCheck. A flag
 # on the command line beats the repo's tsconfig, so none can be turned off
 # there.
@@ -136,9 +146,7 @@ mutation_tools=()
 # Single quotes are deliberate: each command is evaluated when its gate runs.
 # shellcheck disable=SC2016
 {
-	# prettier reads .gitignore beside the ignore file by default; naming
-	# one ignore path drops that default, so both are named.
-	gate code format '"$ts_bin/prettier" --check . --ignore-path .gitignore --ignore-path "$(cfg .prettierignore)"'
+	gate code format 'ts_prettier --check'
 	gate code types '"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}"'
 	gate code lint 'ts_eslint .'
 	gate code lint-floor 'node "$ts_dir/eslint-floor.mjs"'
@@ -158,7 +166,7 @@ mutation_tools=()
 lang_own_packages() { :; }
 
 lang_fix() {
-	"$ts_bin/prettier" --write . --ignore-path .gitignore --ignore-path "$(cfg .prettierignore)"
+	ts_prettier --write
 	ts_eslint . --fix
 	shell_files | xargs -r -d '\n' shfmt -w
 }

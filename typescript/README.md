@@ -448,7 +448,8 @@ not a layer below the shipped code).
 Remedy: break the cycle by extracting the shared shape, import the orphan
 or delete it, and leave the entry point alone — it is the outbound edge,
 not a layer below the shipped code. Measured wall time: 1s on the template
-fixture. THE GATE IS TESTED: the clean fixture exits 0; a seeded module
+fixture. A `*.test.ts` file may import the entry point. THE GATE IS TESTED:
+the clean fixture exits 0; a seeded module
 that imports src/index.ts fails `entry-is-leaf`, and a seeded two-module
 cycle fails `no-circular`, both naming the modules (exit 1):
 
@@ -520,6 +521,9 @@ yamllint: proof-seed.yaml:2 syntax error (exit 1)
 chain are the single source of formatting truth. eslint's setup comment
 documents why no stylistic lint rules coexist with it. `.prettierignore`
 keeps generated code (`coverage/`, `node_modules/`) out of the check.
+The gate also skips `.github/workflows/` and `.gitlab-ci.yml`: yamllint and
+prettier want different spacing before comments and inside braces, so no file
+could pass both, and yamllint and actionlint already check those files.
 
 CI uploads `coverage/lcov.info` to Coveralls (`coverallsapp/github-action@v2`, free for public repos on the built-in GITHUB_TOKEN);
 `reportOnFailure` keeps the upload on a red build, so the free badge
