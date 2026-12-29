@@ -169,12 +169,25 @@ head="$(commit head)"
 git clone -q --bare "$work/src" "$work/remote.git"
 git -C "$work/remote.git" config uploadpack.allowAnySHA1InWant true
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$work/remote.git.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/PhillipChaffee/full-lint
+mkdir "$work/tools"
+ln -s "$root/tests/fixtures/cache-mv.sh" "$work/tools/mv"
+export PATH="$work/tools:$PATH"
 
 fresh_repo
 run_install "the default ref is the newest tag's commit" 0 "args=rust init sha=$tagged tag=v0.10.0\$"
 run_install "a lightweight tag resolves" 0 "sha=$old tag=v0.9.0\$" --ref v0.9.0
 run_install "a branch resolves and the flags pass through" 0 "args=rust init --gitlab sha=$head tag=main\$" rust --ref main --gitlab
 run_install "an unknown ref refuses" 2 "no tag or branch 'nope'" --ref nope
+[[ -z "$(find "$work/cache/full-lint" -maxdepth 1 -name '*.fetch*')" ]] || fail "a successful install left a temp dir"
+rm -rf "$work/cache/full-lint/$head"
+CACHE_MOVE_TEST=failure run_install "a failed publication reports the move error" 1 'fixture: cache publication failed' --ref "$head"
+[[ ! -e "$work/cache/full-lint/$head" ]] || fail "a failed publication left a cache entry"
+CACHE_MOVE_TEST=winner run_install "a concurrent publication uses the winner" 0 "sha=$head tag=\$" --ref "$head"
+[[ -f "$work/cache/full-lint/$head/winner" ]] || fail "a concurrent publication replaced the winner"
+[[ ! -e "$work/cache/full-lint/$head/$head" ]] || fail "a concurrent publication nested the losing cache"
+run_install "a failed fetch exits non-zero" 128 '' --ref "$b"
+[[ ! -e "$work/cache/full-lint/$b" ]] || fail "a failed fetch left a cache entry"
+[[ -z "$(find "$work/cache/full-lint" -maxdepth 1 -name '*.fetch*')" ]] || fail "a failed or concurrent publication left a temp dir"
 rm "$work/cache/full-lint/$old/lib/init.sh"
 run_install "a commit without the install command refuses" 2 'predates the install command' --ref "$old"
 

@@ -108,10 +108,18 @@ else
 		mkdir -p "${dir%/*}"
 		tmp="$(mktemp -d "$dir.fetch.XXXXXX")"
 		trap 'rm -rf "$tmp"' EXIT
-		git -C "$tmp" init -q
-		git -C "$tmp" fetch -q --depth 1 "$repo" "$sha"
-		git -C "$tmp" -c advice.detachedHead=false checkout -q FETCH_HEAD
-		mv -T "$tmp" "$dir" 2>/dev/null || rm -rf "$tmp"
+		checkout="$tmp/$sha"
+		mkdir "$checkout"
+		git -C "$checkout" init -q
+		git -C "$checkout" fetch -q --depth 1 "$repo" "$sha"
+		git -C "$checkout" -c advice.detachedHead=false checkout -q FETCH_HEAD
+		# Move into the cache parent to avoid nesting inside a winner.
+		if ! publish_error="$(mv -f "$checkout" "${dir%/*}" 2>&1)" && [[ ! -d "$dir/.git" ]]; then
+			echo "install: cannot publish cache: $publish_error" >&2
+			exit 1
+		fi
+		rm -rf "$tmp"
+		trap - EXIT
 	fi
 fi
 
