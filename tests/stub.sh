@@ -85,11 +85,23 @@ fake="$(git -C "$work/src" rev-parse HEAD)"
 git clone -q --bare "$work/src" "$work/remote.git"
 git -C "$work/remote.git" config uploadpack.allowAnySHA1InWant true
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$work/remote.git.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/PhillipChaffee/full-lint
+mkdir "$work/tools"
+ln -s "$root/tests/fixtures/cache-mv.sh" "$work/tools/mv"
+export PATH="$work/tools:$PATH"
 
 fresh_repo
 github_pin rust "$fake" ci.yml
 run_stub "a pin fetches the commit and execs it" 0 "fake full-lint lang=rust args=list --serial sha=$fake tag=v0.3.1" list --serial
 [[ -x "$work/cache/full-lint/$fake/bin/full-lint" ]] || fail "the fetch did not land in the cache"
+[[ -z "$(find "$work/cache/full-lint" -maxdepth 1 -name '*.fetch*')" ]] || fail "a successful fetch left a temp dir"
+rm -rf "$work/cache/full-lint/$fake"
+CACHE_MOVE_TEST=failure run_stub "a failed publication reports the move error" 1 'fixture: cache publication failed' list
+[[ ! -e "$work/cache/full-lint/$fake" ]] || fail "a failed publication left a cache entry"
+[[ -z "$(find "$work/cache/full-lint" -maxdepth 1 -name '*.fetch*')" ]] || fail "a failed publication left a temp dir"
+CACHE_MOVE_TEST=winner run_stub "a concurrent publication uses the winner" 0 "fake full-lint lang=rust" list
+[[ -f "$work/cache/full-lint/$fake/winner" ]] || fail "a concurrent publication replaced the winner"
+[[ ! -e "$work/cache/full-lint/$fake/$fake" ]] || fail "a concurrent publication nested the losing cache"
+[[ -z "$(find "$work/cache/full-lint" -maxdepth 1 -name '*.fetch*')" ]] || fail "a concurrent publication left a temp dir"
 rm -rf "$work/remote.git"
 run_stub "a cached commit runs without fetching" 0 "fake full-lint lang=rust" list
 
