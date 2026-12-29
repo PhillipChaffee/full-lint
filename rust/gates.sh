@@ -38,6 +38,9 @@ fi
 config_add .typos.toml rust/.typos.toml
 config_add deny.toml rust/deny.toml
 config_add clippy.toml rust/clippy.toml
+# cargo reads .cargo/config.toml in every gate; its flags can silence rustc.
+# A rust-toolchain file wins over the managed rust-toolchain.toml.
+config_beside+=(rustfmt.toml .rustfmt.toml .cargo/config.toml .cargo/config deny.exceptions.toml rust-toolchain)
 config_add .clippy.toml rust/clippy.toml
 
 managed block Cargo.toml rust/Cargo.toml.example

@@ -44,6 +44,9 @@ has an `include:` list is left alone and the entry to add is printed.
   because the repo owner's deliberate choice beats the default; every run,
   `./gates list` and a CI warning annotation report it as
   `override: <file> (bundled copy not used)`, so it never passes silently.
+  Files a tool reads on its own as well (`.editorconfig`, `osv-scanner.toml`,
+  `.cargo/config.toml` and the rest of `config_beside` in `lib/configs.sh`)
+  are reported as `override: <file> (read beside full-lint's config)`.
 - Managed files. The `[workspace.lints]` tables live in a marked block in
   the repo's Cargo.toml, and `rust-toolchain.toml` is managed whole. Both
   must equal the canonical copies here (`Cargo.toml.example` and

@@ -2,11 +2,14 @@
 # to the copy full-lint bundles; a gate asks `cfg <name>` for the path to pass
 # its tool. A consumer file of that name wins over the bundled copy (the repo
 # owner's call, not full-lint's), and every such override is reported so it
-# never passes silently.
+# never passes silently. So is every file a tool reads on its own, beside the
+# config it is passed, from any folder of the repo: it can switch a check off
+# just the same.
 # shellcheck shell=bash
 
 config_names=()
 config_bundled=()
+config_beside=()
 
 config_add() {
 	config_names+=("$1")
@@ -18,6 +21,17 @@ config_add .gitleaks.toml .gitleaks.toml
 config_add .jscpd.json .jscpd.json
 config_add .yamllint.yaml .yamllint.yaml
 config_add lychee.toml lychee.toml
+
+config_beside+=(
+	typos.toml _typos.toml
+	'.markdownlint.*' '.markdownlint-cli2.*'
+	.lycheeignore .ignore
+	.gitleaksignore
+	.shellcheckrc shellcheckrc
+	.editorconfig # shfmt
+	osv-scanner.toml
+	actionlint.yaml actionlint.yml
+)
 
 cfg() {
 	local i
@@ -34,13 +48,20 @@ cfg() {
 	return 1
 }
 
+report_override() {
+	echo "override: $1 ($2)"
+	if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+		echo "::warning file=$1::override: $1 ($2)"
+	fi
+}
+
 report_overrides() {
 	local file
 	for file in "${config_names[@]}"; do
-		[[ -f "$file" ]] || continue
-		echo "override: $file (bundled copy not used)"
-		if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-			echo "::warning file=$file::override: $file (bundled copy not used)"
-		fi
+		[[ -f "$file" ]] && report_override "$file" "bundled copy not used"
 	done
+	while IFS= read -r -d '' file; do
+		[[ " ${config_names[*]} " == *" $file "* ]] || report_override "$file" "read beside full-lint's config"
+	done < <(git ls-files -z --cached --others --exclude-standard -- \
+		"${config_beside[@]/#/:(glob)**/}" ':(exclude,glob)**/vendor/**' 2>/dev/null)
 }
