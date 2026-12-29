@@ -47,6 +47,13 @@ fi
 
 # A link from an earlier run would point at another cache; the test owns it.
 rm -f "$root/typescript/node_modules"
+
+# A CI hygiene job runs neither `npm ci` nor `./gates tools code`.
+mkdir "$work/repo"
+git -C "$work/repo" init -q
+check "a hygiene gate needs no toolchain and no node_modules" 0 'PASS  bidi-hygiene' '' bidi-hygiene
+check "a code gate without the toolchain says how to install it" 1 'toolchain is not installed; run ./gates tools' '' types
+
 if ! XDG_CACHE_HOME="$work/cache" "$root/bin/full-lint" typescript tools code >"$work/tools.log" 2>&1; then
 	fail "the toolchain installs"
 	sed 's/^/      /' "$work/tools.log"

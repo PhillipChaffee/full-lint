@@ -53,7 +53,13 @@ lang_init() {
 	fi
 }
 
+# prepare_gates <index>...: only the code gates run the toolchain or read
+# node_modules; CI's hygiene job has neither.
+# shellcheck disable=SC2154 # gate_groups is lib/run.sh's
 prepare_gates() {
+	local i code=0
+	for i in "$@"; do [[ "${gate_groups[$i]}" == code ]] && code=1; done
+	[[ "$code" -eq 1 ]] || return 0
 	if [[ ! -x "$ts_bin/eslint" ]]; then
 		echo "full-lint: the TypeScript toolchain is not installed; run ./gates tools" >&2
 		return 1
