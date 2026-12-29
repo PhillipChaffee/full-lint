@@ -143,6 +143,12 @@ unset GITHUB_ACTIONS
 cp "$root/typescript/scaffold/eslint.config.mjs" "$work/repo/eslint.config.mjs"
 
 check "the fixture type-checks" 0 'PASS  types' '' types
+printf '%s' "$good" >"$work/repo/src/café.ts"
+check "a file with an accent in its name is found in the program" 0 'PASS  types' 'is not checked' types
+sed -i 's/"include": \["src"\]/"include": ["src\/index.ts"]/' "$work/repo/tsconfig.json"
+check "a file with an accent in its name is reported when left out" 1 'src/café.ts is not checked' '' types
+sed -i 's/"include": \["src\/index.ts"\]/"include": ["src"]/' "$work/repo/tsconfig.json"
+rm "$work/repo/src/café.ts"
 printf 'export const first = (items: string[]): string => items[0];\n' >"$work/repo/src/loose.ts"
 check "a strict flag fails the type gate" 1 'TS2322' '' types
 sed -i 's/"noUncheckedIndexedAccess": true/"noUncheckedIndexedAccess": false/' "$work/repo/tsconfig.json"

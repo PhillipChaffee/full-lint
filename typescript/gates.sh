@@ -107,7 +107,7 @@ ts_types() {
 	# A root tsconfig.json that only references others checks nothing itself.
 	local unchecked f
 	unchecked="$(comm -23 \
-		<(git ls-files --cached --others --exclude-standard -- ':(glob)src/**/*.ts' ':(glob)src/**/*.tsx' ':(glob)src/**/*.mts' ':(glob)src/**/*.cts' | while read -r f; do [[ -f "$f" ]] && echo "$f"; done | sort) \
+		<(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- ':(glob)src/**/*.ts' ':(glob)src/**/*.tsx' ':(glob)src/**/*.mts' ':(glob)src/**/*.cts' | while read -r f; do [[ -f "$f" ]] && echo "$f"; done | sort) \
 		<("$ts_bin/tsc" -p tsconfig.json --listFilesOnly | sed "s#^$(pwd -P)/##" | sort))"
 	[[ -z "$unchecked" ]] && return 0
 	while read -r f; do echo "$f is not checked: tsconfig.json leaves it out"; done <<<"$unchecked"
