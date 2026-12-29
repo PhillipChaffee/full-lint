@@ -141,6 +141,35 @@ awk -v b="$begin" -v e="$end" '/^\[workspace.lints.clippy\]$/ { print b } /^\[li
 check "the same tables inside the markers sync" 0 'wrote Cargo.toml' sync
 check "and then pass" 0 'match full-lint' sync --check
 
+# Cargo reads the whole manifest, not just the managed block, so a level set
+# anywhere else in it counts too.
+fresh_repo
+check "sync sets up a clean manifest" 0 'wrote Cargo.toml' sync
+cp "$work/repo/Cargo.toml" "$work/clean.toml"
+# outside <name> <lint>: the manifest as edited fails, naming the lint; then
+# the clean one is back for the next case.
+outside() {
+	check "$1" 1 "Cargo.toml: error: \[workspace.lints.clippy\] $2 is set outside the managed block" sync --check
+	cp "$work/clean.toml" "$work/repo/Cargo.toml"
+}
+edit '/^# <<< full-lint managed/a missing_panics_doc = "allow"' Cargo.toml
+outside "a key right after the end marker fails" missing_panics_doc
+printf '\n[workspace.lints.clippy.unwrap-used]\nlevel = "allow"\npriority = 1\n' >>"$work/repo/Cargo.toml"
+outside "the hyphen spelling of a canonical lint fails" unwrap-used
+printf '\n[workspace.lints.clippy.large_futures]\nlevel = "allow"\n' >>"$work/repo/Cargo.toml"
+outside "a table for one more lint fails" large_futures
+{
+	echo "note = '''"
+	cat "$work/clean.toml"
+	printf "'''\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lints]\nworkspace = true\n"
+} >"$work/repo/Cargo.toml"
+check "a managed block inside a string fails" 1 'Cargo.toml: error: \[workspace.lints.clippy\] unwrap_used is in the managed block, but cargo does not read it' sync --check
+cp "$work/clean.toml" "$work/repo/Cargo.toml"
+edit '/^unwrap_used = /a unwrap-used = "allow"  # exception: a second spelling' Cargo.toml
+check "an exception cannot respell a canonical lint" 1 'unwrap-used and unwrap_used are the same lint' sync --check
+cp "$work/clean.toml" "$work/repo/Cargo.toml"
+check "the clean manifest still passes" 0 'match full-lint' sync --check
+
 if [[ "$failures" -gt 0 ]]; then
 	echo "$failures drift test(s) failed"
 	exit 1
