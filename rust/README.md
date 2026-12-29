@@ -547,14 +547,16 @@ entry, which a repo's own `deny.toml` replaces). It adds what osv-scanner cannot
 yanked releases (denied — a yanked release is a recall), unmaintained and
 unsound advisories on direct dependencies, banned crates with their
 replacement, duplicate-version convergence, and unknown registries or git
-sources. All three checks select every workspace member, including members that
+sources. All four checks select every workspace member, including members that
 the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
-`deny-bans`) so a failure names its gate.
+`deny-bans`, `deny-sources`) so a failure names its gate. A git dependency
+needs its organization or URL under `[sources]` in the repo's own `deny.toml`.
 
 ```bash
 cargo deny --locked --workspace --config rust/deny.toml check advisories
 cargo deny --locked --workspace --config rust/deny.toml check licenses
 cargo deny --locked --workspace --config rust/deny.toml check bans
+cargo deny --locked --workspace --config rust/deny.toml check sources
 ```
 
 A Rust consumer can declare exact reviews in `full-lint-rust-osv.toml`.
@@ -683,7 +685,7 @@ inserts the badge line into the new repository's README.
 how-to-adopt section above lists the subcommands. The code group is
 `format`, `lint`, `doc`, `tests`, `coverage`, `cognitive`, `file-length`;
 the hygiene group is the eleven shared hygiene gates plus `deny-advisories`,
-`deny-licenses`, `deny-bans`, `unused-deps`, `todo-policy` and
+`deny-licenses`, `deny-bans`, `deny-sources`, `unused-deps`, `todo-policy` and
 `sync-check`. Warnings fail through the lint gate's `-- -D warnings`, which
 covers every workspace target; there is no global `RUSTFLAGS`, because it
 would also reach `[patch]` path crates, whose lints cargo does not cap.
