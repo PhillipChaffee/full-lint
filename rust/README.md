@@ -322,7 +322,9 @@ features = "web"
 default-features = false # Omit to use Cargo defaults.
 ```
 
-The reusable Rust workflow installs the coverage-only nightly. The gate caches
+The reusable GitHub workflow installs the coverage-only nightly. On GitLab,
+provide the nightly toolchain, a browser and its matching WebDriver in the
+`full-lint-code` job's `before_script` or runner image. The gate caches
 a runner built from the checksum-verified wasm-bindgen-cli 0.2.129 crate and
 its published lockfile. Each successful headless browser test binary waits
 for its server to write and validate its own LLVM profile before teardown.
@@ -564,8 +566,9 @@ date. The parser accepts only informational unmaintained records without
 severity. It verifies each Git-visible Cargo and npm lock inventory and
 requires license evidence for each registry release in license mode.
 Local Cargo packages use their manifest license checks. It reports accepted
-findings and fails on the expiration date. Other ecosystems retain the
-ordinary OSV checks. Raw scans appear in `target/osv/`.
+findings and fails on the expiration date. This opt-in review requires
+every scan result to match a Cargo or npm lock inventory. An unexpected
+source fails the gate. Raw scans appear in `target/osv/`.
 
 Remedy: bump or replace the flagged crate; ignore an advisory only with its
 parsed id and a reason carrying the review date; a truly unavoidable
