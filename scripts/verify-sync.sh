@@ -41,7 +41,6 @@ lychee.toml			go/init-go-repo/templates/lychee.toml
 .gitleaks.toml			go/init-go-repo/templates/.gitleaks.toml
 .jscpd.json			go/init-go-repo/templates/.jscpd.json
 .yamllint.yaml			go/init-go-repo/templates/.yamllint.yaml
-typescript/.typos.toml			typescript/init-typescript-repo/templates/.typos.toml
 shared/.markdownlint-cli2.jsonc			typescript/init-typescript-repo/templates/.markdownlint-cli2.jsonc
 lychee.toml			typescript/init-typescript-repo/templates/lychee.toml
 .gitleaks.toml			typescript/init-typescript-repo/templates/.gitleaks.toml
