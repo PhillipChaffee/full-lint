@@ -98,7 +98,7 @@ run `./browser-gates.sh` and `./gates` at the root to execute both profiles loca
    known, acceptable reason. An undocumented exported function FAILS the
    build: write the doc, never turn the rule off. A rule the repo truly
    cannot meet is changed in `eslint.config.mjs` after the `...fullLint`
-   spread, on a line ending `// exception: <reason>`; without the marker the
+   spread, on a line ending `// Exception: <reason>`; without the marker the
    `lint-floor` gate fails. A config the repo must differ on (`knip.jsonc`
    for a second entry point, `.typos.toml` for a project word) goes in a repo
    file of that name; `./gates` then reports `override: <file>` on every run.

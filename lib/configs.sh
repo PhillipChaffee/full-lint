@@ -64,4 +64,9 @@ report_overrides() {
 		[[ " ${config_names[*]} " == *" $file "* ]] || report_override "$file" "read beside full-lint's config"
 	done < <(git ls-files -z --cached --others --exclude-standard -- \
 		"${config_beside[@]/#/:(glob)**/}" ':(exclude,glob)**/vendor/**' 2>/dev/null)
+	if declare -F lang_overrides >/dev/null; then
+		while IFS= read -r file; do
+			report_override "$file" "read beside full-lint's config"
+		done < <(lang_overrides)
+	fi
 }

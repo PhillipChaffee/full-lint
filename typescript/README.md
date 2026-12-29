@@ -37,11 +37,11 @@ What the repo keeps, and how the floor holds for each:
 
 | file | what is in it | how the floor holds |
 | --- | --- | --- |
-| `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless its line carries `// exception: <reason>`, and then CI warns |
-| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file |
+| `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless its line carries `// Exception: <reason>`, and then CI warns |
+| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file, and fails when a file under `src/` is not in the program |
 | `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
 | `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
-| `.prettierrc`, `.editorconfig`, `osv-scanner.toml` and other files a tool reads on its own | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
+| `.prettierrc`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own, and the `prettier` and `knip` keys of `package.json` | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
 
 `eslint.config.mjs` imports the rules through
 `./node_modules/.full-lint`, a link `./gates` keeps pointing at the pinned
@@ -401,8 +401,8 @@ unused dependencies, unused exports, and dead files: entry is the module's
 own entry point plus the test files; `project` covers exactly
 `src/**` — a never-imported source file must appear in the report, so
 `src/` is never excluded from its own report (the vitest coverage.include
-lesson). `lockfile-lint` (5.0.1, pinned; CLI flags because the rc-file
-config is not supported at this pin) holds the lockfile policy: every
+lesson). `lockfile-lint` (5.0.1, pinned; CLI flags; a
+`.lockfile-lintrc.json` adds to them and is reported as an override) holds the lockfile policy: every
 package resolves from `registry.npmjs.org` (the official registry — no
 other host is allowlisted), over `https:` (resolved metadata must not
 cross the wire in cleartext), every entry names its own package (a

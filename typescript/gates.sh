@@ -74,7 +74,14 @@ config_add .typos.toml typescript/.typos.toml
 config_add .prettierignore typescript/.prettierignore
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
-config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*')
+config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*')
+
+# prettier and knip read settings from package.json too.
+# shellcheck disable=SC2016 # JavaScript, not shell
+lang_overrides() {
+	[[ -f package.json ]] || return 0
+	node -p 'Object.keys(JSON.parse(fs.readFileSync("package.json", "utf8"))).filter((key) => ["prettier", "knip"].includes(key)).map((key) => `package.json "${key}"`).join("\n")' | sed '/^$/d'
+}
 
 # prettier does not format the CI files: yamllint's default rules want two
 # spaces before a comment and none inside braces, prettier writes one of
@@ -91,6 +98,21 @@ ts_prettier() {
 # there.
 # shellcheck disable=SC2034 # read by the types gate's command string
 ts_floor=(--strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --noImplicitOverride --noFallthroughCasesInSwitch --noImplicitReturns --noPropertyAccessFromIndexSignature --noUncheckedSideEffectImports --verbatimModuleSyntax --noUnusedLocals --noUnusedParameters)
+# A file can keep `strict` and still turn off one of the flags it stands
+# for, or all of them with noCheck.
+ts_floor+=(--noImplicitAny --noImplicitThis --strictBindCallApply --strictBuiltinIteratorReturn --strictFunctionTypes --strictNullChecks --strictPropertyInitialization --useUnknownInCatchVariables --noCheck false)
+
+ts_types() {
+	"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}" || return 1
+	# A root tsconfig.json that only references others checks nothing itself.
+	local unchecked f
+	unchecked="$(comm -23 \
+		<(git ls-files --cached --others --exclude-standard -- ':(glob)src/**/*.ts' ':(glob)src/**/*.tsx' ':(glob)src/**/*.mts' ':(glob)src/**/*.cts' | while read -r f; do [[ -f "$f" ]] && echo "$f"; done | sort) \
+		<("$ts_bin/tsc" -p tsconfig.json --listFilesOnly | sed "s#^$(pwd -P)/##" | sort))"
+	[[ -z "$unchecked" ]] && return 0
+	while read -r f; do echo "$f is not checked: tsconfig.json leaves it out"; done <<<"$unchecked"
+	return 1
+}
 
 # The repo's eslint config when it has one, else full-lint's as it is.
 ts_eslint() {
@@ -154,13 +176,13 @@ mutation_tools=()
 # shellcheck disable=SC2016
 {
 	gate code format 'ts_prettier --check'
-	gate code types '"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}"'
-	gate code lint 'ts_eslint .'
+	gate code types ts_types
+	gate code lint 'ts_eslint . --max-warnings 0'
 	gate code lint-floor 'node "$ts_dir/eslint-floor.mjs"'
 	gate code coverage ts_coverage
 	gate code unused '"$ts_bin/knip" --config "$(cfg knip.jsonc)"'
 	gate code lockfile ts_lockfiles
-	gate code dependency-graph '"$ts_bin/depcruise" --config "$(cfg .dependency-cruiser.cjs)" src'
+	gate code dependency-graph '"$ts_bin/depcruise" --config "$(cfg .dependency-cruiser.cjs)" --ts-config tsconfig.json src'
 
 	register_hygiene
 

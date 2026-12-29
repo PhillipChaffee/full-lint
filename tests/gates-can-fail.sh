@@ -189,6 +189,38 @@ defect_typescript() {
 		sed -i 's/\.\.\.fullLint/&, { rules: { "max-depth": "off" } }/' eslint.config.mjs
 		reason='max-depth is off'
 		;;
+	types/one-strict-flag)
+		# `strict` stays on, so only the flag itself can restore the check.
+		sed -i 's/"strict": true,/&\n    "noImplicitAny": false,/' tsconfig.json
+		sed -i 's/count: number)/count)/; s/count + 1/Number(count) + 1/' src/index.ts
+		reason='TS7006'
+		;;
+	types/no-check)
+		sed -i 's/"strict": true,/&\n    "noCheck": true,/' tsconfig.json
+		echo 'export const two: number = "2";' >>src/index.ts
+		reason='TS2322'
+		;;
+	types/no-files)
+		# The shape Vite's templates ship: the root file checks nothing itself.
+		mv tsconfig.json tsconfig.app.json
+		printf '{\n  "files": [],\n  "references": [{ "path": "./tsconfig.app.json" }]\n}\n' >tsconfig.json
+		reason='src/index\.ts is not checked'
+		;;
+	lint/warnings)
+		# eslint-plugin-only-warn's effect, by a rule the repo adds itself.
+		sed -i 's/\.\.\.fullLint/&, { rules: { "func-style": ["warn", "expression"] } }/' eslint.config.mjs
+		reason='too many warnings'
+		;;
+	dependency-graph/alias)
+		sed -i 's/"strict": true,/&\n    "paths": { "~\/*": [".\/src\/*"] },/' tsconfig.json
+		echo 'import "~/b.js";' >src/a.ts
+		echo 'import "~/a.js";' >src/b.ts
+		reason='no-circular'
+		;;
+	workflow-lint/yaml)
+		printf 'on: push\njobs:\n  a:\n    runs-on: no-such-runner\n    steps:\n      - run: echo ok\n' >.github/workflows/label.yaml
+		reason='no-such-runner'
+		;;
 	coverage)
 		echo 'export const two = (): number => 2;' >>src/index.ts
 		reason='does not meet'
@@ -312,8 +344,11 @@ if ! ./gates >"$work/fresh.log" 2>&1; then
 fi
 echo "PASS  every gate passes on a new repo"
 
-bypasses=()
-[[ "$lang" == rust ]] && bypasses=(lint/blanket-allow)
+# Ways past a gate that its own defect does not cover.
+bypasses=(lint/blanket-allow)
+if [[ "$lang" == typescript ]]; then
+	bypasses=(types/one-strict-flag types/no-check types/no-files lint/warnings dependency-graph/alias workflow-lint/yaml)
+fi
 if { ./gates list | awk '$1 == "code" || $1 == "hygiene" { print $2 }' && printf '%s\n' "${bypasses[@]}"; } | xargs -P "$(nproc)" -I{} bash -c 'prove {}'; then
 	echo "every $lang gate passes on a new repo and fails on its defect"
 else

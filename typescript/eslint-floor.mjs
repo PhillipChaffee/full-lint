@@ -1,7 +1,7 @@
 // The lint floor: a repo's eslint.config.mjs extends full-lint's, and this
 // check fails when a full-lint rule ends up off or with different options
 // for any file the repo lints. A line that names the rule and carries
-// "// exception: <reason>" (on it or on the line above) turns the error
+// "// Exception: <reason>" (on it or on the line above) turns the error
 // into a warning. Ignoring a path is the repo's call and is not judged.
 //
 // Run from the repo root: node eslint-floor.mjs
@@ -79,7 +79,7 @@ const lines = readFileSync(ownConfig, "utf8").split("\n");
  *   that names the rule and its reason, when it has one.
  */
 function exceptionFor(rule) {
-  const marker = /\/\/\s*exception:\s*(\S.*)$/;
+  const marker = /\/\/\s*exception:\s*(\S.*)$/i;
   for (const [index, text] of lines.entries()) {
     if (!text.includes(`"${rule}"`) && !text.includes(`'${rule}'`)) {
       continue;
@@ -103,7 +103,7 @@ for (const [rule, { problem, file }] of [...findings].sort()) {
   if (exception === undefined) {
     errors += 1;
     console.log(
-      `${ownConfig}: error: ${rule} ${problem} for ${file}; full-lint sets it. Restore it, or mark the line that changes it "// exception: <reason>"`,
+      `${ownConfig}: error: ${rule} ${problem} for ${file}; full-lint sets it. Restore it, or mark the line that changes it "// Exception: <reason>"`,
     );
     continue;
   }

@@ -55,6 +55,9 @@ check "a hygiene gate needs no toolchain and no node_modules" 0 'PASS  bidi-hygi
 echo '{}' >"$work/repo/.prettierrc"
 check "a prettier config is reported" 0 "^override: .prettierrc \(read beside full-lint's config\)\$" '' list
 rm "$work/repo/.prettierrc"
+echo '{ "name": "fixture", "knip": {} }' >"$work/repo/package.json"
+check "knip settings in package.json are reported" 0 '^override: package.json "knip"' '' list
+rm "$work/repo/package.json"
 check "a code gate without the toolchain says how to install it" 1 'toolchain is not installed; run ./gates tools' '' types
 
 if ! XDG_CACHE_HOME="$work/cache" "$root/bin/full-lint" typescript tools code >"$work/tools.log" 2>&1; then
@@ -126,6 +129,10 @@ config_with '  {
     },
   },'
 check "a marker does not cover the next rule" 1 'error: max-params is off' 'error: max-depth' lint-floor
+config_with '  { ignores: ["generated/"] },
+  { rules: { "max-depth": "off" } }, // Exception: the parser is one long switch'
+check "the documented exception passes the lint gate too" 0 'warning: eslint.config.mjs:6: exception: max-depth is off' 'error' lint lint-floor
+
 config_with '  { rules: { "max-depth": "off" } }, // exception:'
 check "a marker needs a reason" 1 'error: max-depth is off' '' lint-floor
 GITHUB_ACTIONS=true

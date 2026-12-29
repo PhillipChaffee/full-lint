@@ -144,7 +144,7 @@ import fullLint from "./node_modules/.full-lint/eslint.config.mjs";
 export default [
   ...fullLint,
   { ignores: ["docs/dist/"] },
-  { rules: { "max-params": "off" } }, // exception: the CLI handlers mirror an external API
+  { rules: { "max-params": "off" } }, // Exception: the CLI handlers mirror an external API
 ];
 ```
 
