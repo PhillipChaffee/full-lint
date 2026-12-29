@@ -345,8 +345,9 @@ threshold (v5.2.0; config in the repo-root `.jscpd.json`, threshold 5).
 jscpd
 ```
 
-Remedy: extract the shared code into one place. The config ignores four
-intentionally-parallel shapes with reasons (template byte-copies, per-folder
+Remedy: extract the shared code into one place. The threshold is a share of
+all scanned lines, so the config leaves out lockfiles and `.git/`, which would dilute it.
+It also ignores four intentionally-parallel shapes with reasons (template byte-copies, per-folder
 CI files, per-folder runners, and the folder READMEs' shared hygiene
 sections). Measured wall time: 0.04s on this repo. THE GATE IS TESTED: a
 clean tree exits 0 (0.00% duplicated). The threshold measures the whole
