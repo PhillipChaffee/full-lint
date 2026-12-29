@@ -41,6 +41,7 @@ What the repo keeps, and how the floor holds for each:
 | `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file |
 | `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
 | `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
+| `.prettierrc`, `.editorconfig`, `osv-scanner.toml` and other files a tool reads on its own | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
 
 `eslint.config.mjs` imports the rules through
 `./node_modules/.full-lint`, a link `./gates` keeps pointing at the pinned

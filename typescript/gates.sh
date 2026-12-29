@@ -74,6 +74,7 @@ config_add .typos.toml typescript/.typos.toml
 config_add .prettierignore typescript/.prettierignore
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
+config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*')
 
 # prettier does not format the CI files: yamllint's default rules want two
 # spaces before a comment and none inside braces, prettier writes one of

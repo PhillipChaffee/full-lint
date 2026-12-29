@@ -52,6 +52,9 @@ rm -f "$root/typescript/node_modules"
 mkdir "$work/repo"
 git -C "$work/repo" init -q
 check "a hygiene gate needs no toolchain and no node_modules" 0 'PASS  bidi-hygiene' '' bidi-hygiene
+echo '{}' >"$work/repo/.prettierrc"
+check "a prettier config is reported" 0 "^override: .prettierrc \(read beside full-lint's config\)\$" '' list
+rm "$work/repo/.prettierrc"
 check "a code gate without the toolchain says how to install it" 1 'toolchain is not installed; run ./gates tools' '' types
 
 if ! XDG_CACHE_HOME="$work/cache" "$root/bin/full-lint" typescript tools code >"$work/tools.log" 2>&1; then

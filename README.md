@@ -125,6 +125,9 @@ This works for `.typos.toml`, `lychee.toml`, `.jscpd.json`,
 also `clippy.toml` and `deny.toml`; in TypeScript also `knip.jsonc`,
 `.dependency-cruiser.cjs` and `.prettierignore`.
 
+Files that a tool reads on its own, such as `.editorconfig` or
+`osv-scanner.toml`, also still work, and are reported the same way.
+
 **Lints.** A change to a standard lint needs a reason on its line. CI
 passes and shows a warning for each one; without the reason, `./gates`
 fails. In Rust, in the managed block in `Cargo.toml`:
