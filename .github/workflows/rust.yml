@@ -62,6 +62,10 @@ jobs:
           cache-directories: ~/.cache/full-lint
       - name: Install pinned tools
         run: ./gates tools code
+      - name: Install Wasm coverage toolchain
+        if: hashFiles('full-lint-wasm.toml') != ''
+        run: |
+          rustup toolchain install nightly-2026-06-01 --profile minimal --target wasm32-unknown-unknown --component llvm-tools-preview
       - name: Code gates (format, lint, doc, tests, coverage, cognitive, file-length)
         run: ./gates code
       # Free for public repositories, no account and no secret: the action

@@ -41,6 +41,12 @@ lychee.toml			go/init-go-repo/templates/lychee.toml
 .gitleaks.toml			go/init-go-repo/templates/.gitleaks.toml
 .jscpd.json			go/init-go-repo/templates/.jscpd.json
 .yamllint.yaml			go/init-go-repo/templates/.yamllint.yaml
+typescript/.typos.toml			typescript/init-typescript-repo/templates/.typos.toml
+shared/.markdownlint-cli2.jsonc			typescript/init-typescript-repo/templates/.markdownlint-cli2.jsonc
+lychee.toml			typescript/init-typescript-repo/templates/lychee.toml
+.gitleaks.toml			typescript/init-typescript-repo/templates/.gitleaks.toml
+.jscpd.json			typescript/init-typescript-repo/templates/.jscpd.json
+.yamllint.yaml			typescript/init-typescript-repo/templates/.yamllint.yaml
 python/pyproject.toml			python/init-python-repo/templates/pyproject.toml
 python/effective-lines-gate.sh			python/init-python-repo/templates/effective-lines-gate.sh
 python/vulture-allowlist.py			python/init-python-repo/templates/vulture-allowlist.py
@@ -48,6 +54,8 @@ python/requirements.in			python/init-python-repo/templates/requirements.in
 python/requirements-lock.txt			python/init-python-repo/templates/requirements-lock.txt
 python/osv-scanner.toml			python/init-python-repo/templates/osv-scanner.toml
 python/mutation.yml			python/init-python-repo/templates/mutation.yml
+typescript/.dependency-cruiser.cjs		typescript/init-typescript-repo/templates/.dependency-cruiser.cjs
+typescript/.prettierignore			typescript/init-typescript-repo/templates/.prettierignore
 go/.golangci.yml			go/init-go-repo/templates/.golangci.yml
 go/coverage-gate.sh			go/init-go-repo/templates/coverage-gate.sh
 go/effective-lines-gate.sh			go/init-go-repo/templates/effective-lines-gate.sh
@@ -66,8 +74,82 @@ lychee.toml			shell/init-shell-repo/templates/lychee.toml
 .gitleaks.toml			shell/init-shell-repo/templates/.gitleaks.toml
 .jscpd.json			shell/init-shell-repo/templates/.jscpd.json
 .yamllint.yaml			shell/init-shell-repo/templates/.yamllint.yaml
+swift/.swiftlint.yml	swift/init-swift-repo/templates/.swiftlint.yml
+swift/coverage-gate.sh	swift/init-swift-repo/templates/coverage-gate.sh
+swift/install-tools.sh	swift/init-swift-repo/templates/install-tools.sh
+swift/run-gates.sh	swift/init-swift-repo/templates/run-gates.sh
+swift/dependency-audit.resolved	swift/init-swift-repo/templates/dependency-audit.resolved
+swift/ci.yml	swift/init-swift-repo/templates/ci.yml
+swift/imports-gate.sh	swift/init-swift-repo/templates/imports-gate.sh
+swift/dependency-gates.py	swift/init-swift-repo/templates/dependency-gates.py
+lib/run.sh	swift/init-swift-repo/templates/.full-lint/lib/run.sh
+lib/configs.sh	swift/init-swift-repo/templates/.full-lint/lib/configs.sh
+lib/hygiene.sh	swift/init-swift-repo/templates/.full-lint/lib/hygiene.sh
+shared/.markdownlint-cli2.jsonc	swift/init-swift-repo/templates/.full-lint/shared/.markdownlint-cli2.jsonc
+.gitleaks.toml	swift/init-swift-repo/templates/.full-lint/.gitleaks.toml
+.jscpd.json	swift/init-swift-repo/templates/.full-lint/.jscpd.json
+.yamllint.yaml	swift/init-swift-repo/templates/.full-lint/.yamllint.yaml
+lychee.toml	swift/init-swift-repo/templates/.full-lint/lychee.toml
+tools/install.sh	swift/init-swift-repo/templates/.full-lint/install.sh
+go/.typos.toml	swift/init-swift-repo/templates/.full-lint/.typos.toml
+kotlin/run-gates.sh	kotlin/init-kotlin-repo/templates/run-gates.sh
+kotlin/install-tools.sh	kotlin/init-kotlin-repo/templates/install-tools.sh
+kotlin/coverage-gate.py	kotlin/init-kotlin-repo/templates/coverage-gate.py
+kotlin/ci.yml	kotlin/init-kotlin-repo/templates/ci.yml
+kotlin/android/license-evidence.json	kotlin/init-kotlin-repo/templates/license-evidence.json
+kotlin/android/detekt.yml	kotlin/init-kotlin-repo/templates/detekt.yml
+kotlin/android/gradle.lockfile	kotlin/init-kotlin-repo/templates/gradle.lockfile
+kotlin/android/license-gate.py	kotlin/init-kotlin-repo/templates/license-gate.py
+kotlin/android/build.gradle.kts	kotlin/init-kotlin-repo/templates/build.gradle.kts
+kotlin/android/settings.gradle.kts	kotlin/init-kotlin-repo/templates/settings.gradle.kts
+kotlin/android/buildscript-gradle.lockfile	kotlin/init-kotlin-repo/templates/buildscript-gradle.lockfile
+kotlin/android/gradle.properties	kotlin/init-kotlin-repo/templates/gradle.properties
+kotlin/android/notices/kxml-parser-license.txt	kotlin/init-kotlin-repo/templates/notices/kxml-parser-license.txt
+kotlin/android/notices/jdom2-LICENSE.txt	kotlin/init-kotlin-repo/templates/notices/jdom2-LICENSE.txt
+kotlin/android/notices/xmlpull-public-domain.txt	kotlin/init-kotlin-repo/templates/notices/xmlpull-public-domain.txt
+kotlin/android/gradle/verification-metadata.xml	kotlin/init-kotlin-repo/templates/gradle/verification-metadata.xml
+lib/run.sh	kotlin/init-kotlin-repo/templates/.full-lint/lib/run.sh
+lib/configs.sh	kotlin/init-kotlin-repo/templates/.full-lint/lib/configs.sh
+lib/hygiene.sh	kotlin/init-kotlin-repo/templates/.full-lint/lib/hygiene.sh
+shared/.markdownlint-cli2.jsonc	kotlin/init-kotlin-repo/templates/.full-lint/shared/.markdownlint-cli2.jsonc
+.gitleaks.toml	kotlin/init-kotlin-repo/templates/.full-lint/.gitleaks.toml
+.jscpd.json	kotlin/init-kotlin-repo/templates/.full-lint/.jscpd.json
+.yamllint.yaml	kotlin/init-kotlin-repo/templates/.full-lint/.yamllint.yaml
+lychee.toml	kotlin/init-kotlin-repo/templates/.full-lint/lychee.toml
+tools/install.sh	kotlin/init-kotlin-repo/templates/.full-lint/install.sh
+go/.typos.toml	kotlin/init-kotlin-repo/templates/.full-lint/.typos.toml
+.github/actionlint.yaml	swift/init-swift-repo/templates/.github/actionlint.yaml
+swift/mutation-gate.sh	swift/init-swift-repo/templates/mutation-gate.sh
+swift/unused-gate.py	swift/init-swift-repo/templates/unused-gate.py
+kotlin/android/.gitattributes	kotlin/init-kotlin-repo/templates/.gitattributes
+lib/native-scan.py	kotlin/init-kotlin-repo/templates/.full-lint/lib/native-scan.py
+lib/native-scan.py	swift/init-swift-repo/templates/.full-lint/lib/native-scan.py
+kotlin/file-size.py	kotlin/init-kotlin-repo/templates/file-size.py
+swift/locked-resolution.py	swift/init-swift-repo/templates/locked-resolution.py
 PAIRINGS
 )
+
+# A TypeScript repo gets these three by reference and the browser profile
+# (typescript/init-typescript-repo/browser.py) copies them from templates/.
+# The copies cannot be byte-identical: eslint.config.mjs may differ in its
+# project root and tsconfig.json in its comments, and package.json must pin
+# every tool the toolchain manifest pins, at the same version.
+ts_templates=typescript/init-typescript-repo/templates
+if ! diff -q -I '^ *projectService: ' -I '^ *tsconfigRootDir: ' typescript/eslint.config.mjs "$ts_templates/eslint.config.mjs" >/dev/null; then
+	echo "DRIFTED: $ts_templates/eslint.config.mjs has other rules than typescript/eslint.config.mjs"
+	fail=1
+fi
+if ! diff -q -I '^// ' typescript/scaffold/tsconfig.json "$ts_templates/tsconfig.json" >/dev/null; then
+	echo "DRIFTED: $ts_templates/tsconfig.json has other settings than typescript/scaffold/tsconfig.json"
+	fail=1
+fi
+dev_pins() {
+	sed -n '/"devDependencies"/,/}/p' "$1" | grep -oE '"[^"]+": "[0-9][^"]*"' | sort
+}
+while read -r pin; do
+	echo "DRIFTED: $ts_templates/package.json lacks the toolchain's $pin"
+	fail=1
+done < <(comm -23 <(dev_pins typescript/package.json) <(dev_pins "$ts_templates/package.json"))
 
 # Cross-folder drift check: the hygiene install blocks and the license
 # allow-list are intentionally shared across the three copy-model folder
@@ -91,7 +173,7 @@ fingerprint() {
 		sed 's/^[[:space:]]*//' | sort | sha256sum | awk '{print $1}'
 }
 expected_license='MIT,Apache-2.0,ISC,BSD-3-Clause,BSD-2-Clause,MPL-2.0,PSF-2.0,Unicode-3.0,Python-2.0,Unlicense,CC0-1.0,0BSD,Apache-1.1,BSD-3-Clause-Clear,LGPL-3.0-only,BlueOak-1.0.0,CC-BY-3.0'
-for f in .github/workflows/hygiene.yml python/ci.yml go/ci.yml; do
+for f in .github/workflows/hygiene.yml python/ci.yml go/ci.yml "$ts_templates/ci.yml"; do
 	fp="$(fingerprint "$f")"
 	if [[ "$fp" != "$(fingerprint .github/workflows/hygiene.yml)" ]]; then
 		echo "CROSS-FOLDER DRIFT: $f install block differs from .github/workflows/hygiene.yml"
@@ -122,7 +204,7 @@ runner_fingerprint() {
 		tr -d "\042\047\134" |
 		sort | sha256sum | awk '{print $1}'
 }
-for f in python/run-gates.sh go/run-gates.sh shell/run-gates.sh; do
+for f in python/run-gates.sh go/run-gates.sh "$ts_templates/run-gates.sh" shell/run-gates.sh; do
 	if [[ "$(runner_fingerprint "$f")" != "$(runner_fingerprint python/run-gates.sh)" ]]; then
 		echo "CROSS-FOLDER DRIFT: $f hygiene gate entries differ from python/run-gates.sh"
 		fail=1

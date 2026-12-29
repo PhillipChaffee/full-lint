@@ -57,6 +57,12 @@ link: the build and `npm test` work on a checkout where `./gates` never ran.
 ./gates tools           # install the pinned tools (or: tools code|hygiene)
 ```
 
+One profile still copies its configs: a TypeScript package inside a Rust
+workspace. `init-typescript-repo/browser.py` writes it from
+`init-typescript-repo/templates/`, which nothing else uses;
+`scripts/verify-sync.sh` fails when its rules, strict flags or tool versions
+differ from the ones here.
+
 There is no managed block as in rust/: nothing in a TypeScript repo has to
 equal a canonical copy byte for byte, because every floor above is enforced
 when the gate runs. `sync-check` still fails when the CI pins disagree or

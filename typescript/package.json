@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "//": "full-lint's TypeScript lint toolchain. `./gates tools` installs it with npm ci into the tools cache; a repo that adopts full-lint lists none of it. The overrides: osv-scanner fails the advisories gate on minimatch below 11.0.8 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), and eslint, typescript-eslint and eslint-plugin-sonarjs ask for minimatch ^10. Drop the override when their pins move to releases that ask for minimatch 11.",
+  "//": "full-lint's TypeScript lint toolchain. `./gates tools` installs it with npm ci into the tools cache; a repo that adopts full-lint lists none of it. The overrides: osv-scanner fails the advisories gate on minimatch below 11.0.10 (GHSA-3924-r96c-gp9w and older), which eslint, typescript-eslint and eslint-plugin-sonarjs ask for as ^10, and on semver below 7.8.6 (GHSA-rfgr-cjwv-66j6), which dependency-cruiser asks for as 7.8.5. Drop each one when those pins move to releases that ask for a fixed version.",
   "engines": {
     "node": ">=22"
   },
@@ -21,6 +21,7 @@
     "typescript-eslint": "8.70.0"
   },
   "overrides": {
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.10",
+    "semver": "7.8.6"
   }
 }
