@@ -266,7 +266,7 @@ drift_sync_file() {
 # Pins in the consumer's CI files, one "<lang> <sha>" per distinct pin.
 consumer_pins() {
 	local files=() f
-	for f in .github/workflows/*.yml .gitlab-ci.yml; do
+	for f in .github/workflows/*.yml .github/workflows/*.yaml .gitlab-ci.yml; do
 		[[ -f "$f" ]] && files+=("$f")
 	done
 	[[ ${#files[@]} -gt 0 ]] || return 0

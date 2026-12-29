@@ -56,6 +56,8 @@ run_stub "no pin refuses" 2 'need exactly one full-lint pin.*found: none' versio
 github_pin rust "$a" ci.yml
 github_pin rust "$b" mutation.yml
 run_stub "two commits refuse" 2 "found: rust $a rust $b" version
+mv "$work/repo/.github/workflows/mutation.yml" "$work/repo/.github/workflows/mutation.yaml"
+run_stub "two commits refuse in a .yaml workflow too" 2 "found: rust $a rust $b" version
 
 fresh_repo
 github_pin rust "$a" ci.yml
