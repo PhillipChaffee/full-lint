@@ -25,17 +25,33 @@ let package = Package(name: "Bridge", dependencies: [.package(url: "file://$work
 SWIFT
 echo 'import Local' >Sources/Bridge/Bridge.swift
 swift package resolve
+git init -q
+cp -R "$profile/init-swift-repo/templates/." .
+original=$(git hash-object Package.resolved)
+# Before the first commit, only a current lock matching the index is accepted.
+rejects_bootstrap_lock() {
+	if python3 locked-resolution.py >"$work/bootstrap" 2>&1; then exit 1; fi
+	grep -F "$1" "$work/bootstrap"
+}
+rejects_bootstrap_lock 'must match the staged dependency lock'
+git add Package.swift Package.resolved Sources
+python3 locked-resolution.py
+[[ $(git hash-object Package.resolved) == "$original" ]]
+printf '\n' >>Package.resolved
+rejects_bootstrap_lock 'must match the staged dependency lock'
+git restore --worktree Package.resolved
+mv Package.resolved "$work/bootstrap-lock"
+rejects_bootstrap_lock 'must match the staged dependency lock'
+mv "$work/bootstrap-lock" Package.resolved
 python3 - <<'PYTHON'
 from pathlib import Path
 
 manifest = Path("Package.swift")
 manifest.write_text(manifest.read_text().replace('exact: "1.0.0"', 'exact: "2.0.0"'))
 PYTHON
-git init -q
-git add Package.swift Package.resolved Sources
+git add Package.swift
+rejects_bootstrap_lock 'automatic dependency resolution is disabled'
 git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm stale
-cp -R "$profile/init-swift-repo/templates/." .
-original=$(git hash-object Package.resolved)
 if ./run-gates.sh code >"$work/stale" 2>&1; then exit 1; fi
 grep -F 'automatic dependency resolution is disabled' "$work/stale"
 [[ $(git hash-object Package.resolved) == "$original" ]]
@@ -72,6 +88,7 @@ mutation_rejects_lock 'must match the committed dependency lock'
 # A current, committed lock reaches Muter with the same frozen Xcode switches.
 swift package resolve
 git add Package.resolved
+mutation_rejects_lock 'must match the committed dependency lock'
 git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm current
 status=0
 ./mutation-gate.sh || status=$?
