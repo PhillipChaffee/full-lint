@@ -42,7 +42,7 @@ shell_files() {
 # gate passes and says so instead of failing on an empty glob.
 workflow_yaml_lint() {
 	local files=() f
-	for f in .github/workflows/*.yml .gitlab-ci.yml; do
+	for f in .github/workflows/*.yml .github/workflows/*.yaml .gitlab-ci.yml; do
 		[[ -f "$f" ]] && files+=("$f")
 	done
 	if [[ ${#files[@]} -eq 0 ]]; then
@@ -54,7 +54,7 @@ workflow_yaml_lint() {
 
 workflow_lint() {
 	local files=() f
-	for f in .github/workflows/*.yml; do
+	for f in .github/workflows/*.yml .github/workflows/*.yaml; do
 		[[ -f "$f" ]] && files+=("$f")
 	done
 	if [[ ${#files[@]} -eq 0 ]]; then

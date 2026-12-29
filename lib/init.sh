@@ -23,7 +23,7 @@ init_integrity() {
 # the origin remote's forge when there is neither.
 init_forges() {
 	local found=("${@#--}")
-	if grep -qsE "$PIN_GITHUB" .github/workflows/*.yml; then found+=(github); fi
+	if grep -qsE "$PIN_GITHUB" .github/workflows/*.yml .github/workflows/*.yaml; then found+=(github); fi
 	if grep -qsE "$PIN_GITLAB" .gitlab-ci.yml; then found+=(gitlab); fi
 	if [[ ${#found[@]} -eq 0 ]]; then
 		if [[ "$(git remote get-url origin 2>/dev/null)" == *gitlab* ]]; then
@@ -58,7 +58,7 @@ init_write() {
 
 init_github() {
 	local lang=$1 f pinned=0
-	for f in .github/workflows/*.yml; do
+	for f in .github/workflows/*.yml .github/workflows/*.yaml; do
 		grep -qsE "uses:.*$PIN_GITHUB" "$f" || continue
 		pinned=1
 		# shellcheck disable=SC2016 # an awk program, not shell
