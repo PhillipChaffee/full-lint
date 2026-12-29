@@ -15,11 +15,13 @@ disabled) features+=(--no-default-features) ;;
 	;;
 esac
 [[ $(cargo llvm-cov --version) == 'cargo-llvm-cov 0.9.0' ]]
-[[ $(wasm-bindgen-test-runner --version) == 'wasm-bindgen-test-runner 0.2.129' ]]
+runner_dir=$(bash "$(dirname "$0")/wasm-coverage-runner.sh")
+export PATH="$runner_dir:$PATH"
 sysroot=$(rustc "+$nightly" --print sysroot)
 host=$(rustc "+$nightly" -vV | sed -n 's/^host: //p')
 export AR_wasm32_unknown_unknown="$sysroot/lib/rustlib/$host/bin/llvm-ar"
-export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
+export FULL_LINT_LLVM_PROFDATA="$sysroot/lib/rustlib/$host/bin/llvm-profdata"
+export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=full-lint-wasm-test-runner
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 runtime=$(python3 "$(dirname "$0")/wasm-profiler.py" "$nightly" "$manifest" "$work/profiler")

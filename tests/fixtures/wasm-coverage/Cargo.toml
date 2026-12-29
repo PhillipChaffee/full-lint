@@ -10,6 +10,10 @@ default = ["default-marker"]
 default-marker = []
 no-default-proof = []
 complete = []
+invalid-profile = ["complete"]
+empty-text-profile = ["complete"]
+empty-raw-profile = ["complete"]
+missing-profile = ["complete"]
 
 [dependencies]
 wasm-library-proof = { path = "library" }

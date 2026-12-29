@@ -5,3 +5,10 @@ version = "0.1.0"
 ecosystem = "crates.io"
 license.override = ["MIT"]
 reason = "The local fixture manifest declares MIT under the repository LICENSE."
+
+[[PackageOverrides]]
+name = "wasm-library-proof"
+version = "0.1.0"
+ecosystem = "crates.io"
+license.override = ["MIT"]
+reason = "The local fixture's library/Cargo.toml declares MIT under the repository LICENSE."
