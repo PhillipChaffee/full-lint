@@ -38,7 +38,7 @@ What the repo keeps, and how the floor holds for each:
 | file | what is in it | how the floor holds |
 | --- | --- | --- |
 | `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless its line carries `// Exception: <reason>`, and then CI warns |
-| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file, and fails when a file under `src/` is not in the program |
+| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file. Files that `include` leaves out are a warning; checking none of them fails |
 | `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
 | `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
 | `.prettierrc`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own, and the `prettier` and `knip` keys of `package.json` | optional; each adds to the bundled copy | reported on every run as `override: <file>` |

@@ -77,10 +77,13 @@ config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
 config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*')
 
 # prettier and knip read settings from package.json too.
-# shellcheck disable=SC2016 # JavaScript, not shell
 lang_overrides() {
 	[[ -f package.json ]] || return 0
-	node -p 'Object.keys(JSON.parse(fs.readFileSync("package.json", "utf8"))).filter((key) => ["prettier", "knip"].includes(key)).map((key) => `package.json "${key}"`).join("\n")' | sed '/^$/d'
+	local key
+	for key in prettier knip; do
+		node -e 'process.exit(process.argv[1] in JSON.parse(fs.readFileSync("package.json", "utf8")) ? 0 : 1)' "$key" || continue
+		report_override package.json "its \"$key\" key, read beside full-lint's config"
+	done
 }
 
 # prettier does not format the CI files: yamllint's default rules want two
@@ -104,14 +107,23 @@ ts_floor+=(--noImplicitAny --noImplicitThis --strictBindCallApply --strictBuilti
 
 ts_types() {
 	"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}" || return 1
-	# A root tsconfig.json that only references others checks nothing itself.
-	local unchecked f
-	unchecked="$(comm -23 \
-		<(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- ':(glob)src/**/*.ts' ':(glob)src/**/*.tsx' ':(glob)src/**/*.mts' ':(glob)src/**/*.cts' | while read -r f; do [[ -f "$f" ]] && echo "$f"; done | sort) \
-		<("$ts_bin/tsc" -p tsconfig.json --listFilesOnly | sed "s#^$(pwd -P)/##" | sort))"
-	[[ -z "$unchecked" ]] && return 0
-	while read -r f; do echo "$f is not checked: tsconfig.json leaves it out"; done <<<"$unchecked"
-	return 1
+	# What tsconfig.json leaves out is the repo's call, so it only warns. One
+	# that checks nothing, as a root file that only references others, fails.
+	local here sources unchecked message f
+	here="$(pwd -P)/"
+	sources="$(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+		'*.ts' '*.tsx' '*.mts' '*.cts' ':!*.d.ts' ':!*.d.mts' ':!*.d.cts' |
+		while IFS= read -r f; do if [[ -f "$f" ]]; then echo "$f"; fi; done | sort)"
+	unchecked="$(comm -23 <(echo "$sources") \
+		<("$ts_bin/tsc" -p tsconfig.json --listFilesOnly | while IFS= read -r f; do echo "${f#"$here"}"; done | sort))"
+	[[ -n "$unchecked" ]] || return 0
+	if [[ "$unchecked" == "$sources" ]]; then
+		echo "tsconfig.json checks none of the TypeScript files in this repo"
+		return 1
+	fi
+	message="tsconfig.json leaves TypeScript files unchecked: ${unchecked//$'\n'/, }"
+	echo "warning: $message"
+	if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then echo "::warning file=tsconfig.json::$message"; fi
 }
 
 # The repo's eslint config when it has one, else full-lint's as it is.

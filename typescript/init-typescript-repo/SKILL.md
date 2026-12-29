@@ -80,7 +80,7 @@ run `./browser-gates.sh` and `./gates` at the root to execute both profiles loca
 3. Add what the repo itself runs, pinned exactly, and commit the lockfile:
 
    ```bash
-   npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript
+   npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript@6
    ```
 
    Add `@types/node` and uncomment `"types": ["node"]` in `tsconfig.json`
