@@ -163,6 +163,8 @@ today. For those, run `scripts/install-skills.sh` and use the folder's
 | [`python/`](python/) | ruff: ALL, documented ignores | mypy `--strict` | ruff `D` (google) | `complexipy` 15, cognitive-only. ≤ 1000 effective lines | `pytest-cov` ≥ 95% (branch coverage) | `ruff format` |
 | [`typescript/`](typescript/) | eslint: `strictTypeChecked` + jsdoc + sonarjs | tsc `strict` + 8 extras | jsdoc: require + check | sonarjs cognitive 15. `max-lines` ≤ 300 effective | vitest ≥ 95% (4 thresholds) | `prettier` |
 | [`go/`](go/) | golangci-lint v2: strict extras | `go vet` + staticcheck | revive `exported` + godoclint | `gocognit` 15, cognitive-only. ≤ 750 effective lines | gate script ≥ 95% | `gofumpt` |
+| [`swift/`](swift/) | SwiftLint | Swift compiler | public declaration docs | complexity 15, file length 500 | LLVM iOS simulator coverage ≥ 95% | swift-format |
+| [`kotlin/`](kotlin/) | Detekt and Android Lint | Kotlin compiler | public KDoc | cognitive complexity 15, class length 500 | device JaCoCo coverage ≥ 95% | ktlint |
 | [`shell/`](shell/) | shellcheck: default severity + two optional checks | refused: no shell type checker exists | ast-grep header-comment gate; prose checker refused | cognitive refused (omen probed, failed). ≤ 200 effective lines | gate script ≥ 95% (kcov) | `shfmt -d .` via `.editorconfig` |
 
 To add a language, run the `add-language` skill

@@ -30,7 +30,7 @@ piece; the steps below assume that reasoning and only record the work.
 - Linux x86_64 for `./gates tools` (the pinned binaries are Linux x86_64
   assets; the install script refuses elsewhere).
 - `git`, `curl`, `rustup` (it honors `rust-toolchain.toml`), Node.js with
-  npm, and Python 3 with `venv` (markdownlint-cli2, jscpd and yamllint
+  npm, and Python 3.11 or newer with `venv` (markdownlint-cli2, jscpd and yamllint
   install through them).
 - You know the target directory, the package name, and whether the repo is
   on GitHub, GitLab, or both.
@@ -58,7 +58,11 @@ piece; the steps below assume that reasoning and only record the work.
    `integrity` hash.
 3. A crate whose build links system libraries passes them to the code job
    in `full-lint.yml` (`with: apt-packages: "<packages>"`); rust/README.md
-   lists the other inputs.
+   lists the other inputs. Pass any required `apt-packages` to the mutation
+   caller too. Mutation accepts `timeout-minutes`, `package` and
+   `test-package` and defaults to mutating and testing the whole workspace.
+   Set `[lints] workspace = true` in every member manifest. Commit the
+   resolver lock before running the gates.
 4. Edit neither managed file by hand except to add a line with a trailing
    `# exception: <reason>`; a changed or removed canonical line fails
    `sync-check`.
