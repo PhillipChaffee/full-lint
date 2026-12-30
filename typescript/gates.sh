@@ -47,16 +47,16 @@ lang_init_check() {
 	fi
 }
 
-# The three files a TypeScript repo needs of its own. An existing file is
-# the repo's and stays as it is: the gates enforce the floor either way.
-lang_init() {
-	local f
-	for f in tsconfig.json eslint.config.mjs vitest.config.ts; do
-		if [[ -e "$f" ]]; then
-			echo "init: kept $f"
-		else
-			cp "$ts_dir/scaffold/$f" "$f"
-			echo "init: wrote $f"
+# ts_scaffold <file> <name>...: writes the file from scaffold/, unless the
+# repo has one by any name the tool reads. A second one would hide it or go
+# unread.
+ts_scaffold() {
+	local file=$1 own
+	shift
+	for own in "$@"; do
+		if [[ -e "$own" ]]; then
+			echo "init: kept $own"
+			return
 		fi
 	done
 	if ! grep -qE '"vitest"' package.json || ! grep -qE '"@vitest/coverage-v8"' package.json; then
@@ -64,6 +64,15 @@ lang_init() {
 	fi
 }
 
+	cp "$ts_dir/scaffold/$file" "$file"
+	echo "init: wrote $file"
+}
+
+# The three files a TypeScript repo needs of its own.
+lang_init() {
+	ts_scaffold tsconfig.json tsconfig.json
+	ts_scaffold eslint.config.mjs eslint.config.*
+	ts_scaffold vitest.config.ts vitest.config.* vite.config.*
 # prepare_gates <index>...: only the code gates run the toolchain or read
 # node_modules; CI's hygiene job has neither.
 # shellcheck disable=SC2154 # gate_groups is lib/run.sh's

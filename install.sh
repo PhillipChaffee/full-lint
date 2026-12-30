@@ -17,7 +17,8 @@ usage() {
 	cat <<'USAGE'
 usage: install.sh [language] [--ref <tag|branch|commit>] [--github] [--gitlab]
 
-  language   rust or typescript (default: read from the repository's files)
+  language   rust or typescript (default: the one the CI files pin,
+             or read from the repository's files)
   --ref      the full-lint version to pin (default: the newest v* tag, or
              main while no tag exists)
   --github   write the GitHub workflows   } default: read from the origin
@@ -57,6 +58,11 @@ top="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$top"
 
+if [[ -z "$lang" ]]; then
+	# An adopted repo keeps the language its CI files pin.
+	lang="$(grep -ohsE 'PhillipChaffee/full-lint/([.]github/workflows|[0-9a-f]{40}/gitlab)/[a-z]+' \
+		.github/workflows/*.yml .github/workflows/*.yaml .gitlab-ci.yml | sed 's#.*/##' | sort -u)" || true
+fi
 if [[ -z "$lang" ]]; then
 	if [[ -f Cargo.toml ]]; then
 		lang=rust
