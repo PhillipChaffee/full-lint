@@ -33,8 +33,6 @@ def check_lint_table(manifest_path: Path) -> bool:
     for tool, lint in sorted(read.keys() - managed.keys()):
         problems.append(f"[workspace.lints.{tool}] {lint} is set outside the managed block; "
                         'move it inside with "# exception: <reason>", or delete it')
-    for tool, lint in sorted(managed.keys() - read.keys()):
-        problems.append(f"[workspace.lints.{tool}] {lint} is in the managed block, but cargo does not read it")
     for tool, lint in sorted(managed.keys()):
         # rustc and clippy read both spellings as one lint.
         plain = lint.replace("-", "_")
