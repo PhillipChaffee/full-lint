@@ -1,8 +1,8 @@
 # The enforcement surface of a strict Python repository: ruff (ALL minus
-# documented ignores), mypy --strict + beyond, pytest with a coverage gate at
-# >= 95% with branch coverage, and ruff format. Every non-default choice
-# carries its reason; an entry whose reason dies gets deleted on the next
-# review.
+# documented ignores, plus five preview rules), mypy --strict + beyond,
+# pytest with a coverage gate at >= 95% with branch coverage, and ruff
+# format. Every non-default choice carries its reason; an entry whose reason
+# dies gets deleted on the next review.
 #
 # The two placeholders to adapt on init: `name` under [project] and the
 # `--cov=<your_package>` token under [tool.pytest.ini_options]. Both are the
@@ -15,6 +15,7 @@ requires-python = ">=3.12"          # the floor every gate must hold on; ruff al
 
 [tool.ruff]
 line-length = 100                   # 88 is ruff's default; 100 is a deliberate widening — the formatter wraps code to it and E501 flags what wrapping cannot touch (long strings, comments)
+output-prefer-rule-codes = true     # with lint preview on, ruff prints rule names instead of codes; the codes are what `# noqa` and the ignore list below take
 
 [tool.ruff.format]
 docstring-code-format = true        # docstring examples get the same formatter guarantees as code; the only opt-out is an invalid example, which ruff leaves untouched
@@ -23,9 +24,24 @@ docstring-code-format = true        # docstring examples get the same formatter 
 # ALL-minus-ignores, not an explicit list: new stable rule families join at
 # every version pin, the way clippy's pedantic+nursery groups do for rust.
 # An explicit list rots in the opposite direction — it asymptotically misses.
-# Preview rules are NOT part of ALL (ruff docs, rules page); preview stays
-# off, this file pins stable only.
 select = ["ALL"]
+
+# Five preview rules, by exact code, because each one catches a bug that no
+# stable rule reports. explicit-preview-rules keeps the other preview rules
+# out of ALL; each one joins when it turns stable, or by its code here.
+#
+# Some stable rules report more under the flag; the README has the count. The
+# flag sits in this table and not under [tool.ruff], so `ruff format` keeps
+# the stable style.
+preview = true
+explicit-preview-rules = true
+extend-select = [
+    "B909",         # changing a list, dict, or set while looping over it skips items, never ends, or raises RuntimeError
+    "PLE4703",      # changing a set while looping over it raises RuntimeError; B909 reports the same loops, this rule offers the `.copy()` rewrite
+    "PLW1514",      # opening a text file without `encoding` uses the machine's locale, so the same file reads differently elsewhere
+    "RUF045",       # a dataclass attribute without an annotation is a class variable, shared by every instance and missing from __init__
+    "RUF075",       # a @contextmanager with a bare `yield` skips its cleanup when the `with` body raises
+]
 
 ignore = [
     # --- formatter-owned byte choices: when any of these is enabled ruff

@@ -13,14 +13,41 @@ coverage 7.16.0, deptry 0.25.1, vulture 2.16, import-linter 2.15, mutmut
 
 `pyproject.toml` carries the `[tool.ruff.lint]` table:
 
-- `select = ["ALL"]` — every stable rule family joins by default; preview
-  rules are NOT part of `ALL` (badges on the ruff rules page), and preview
-  stays off, so the surface is stable only. The call here is
+- `select = ["ALL"]`: every stable rule family joins by default. A preview
+  rule joins only by its exact code (next bullet). The call here is
   ALL-minus-ignores, not an explicit list: an explicit list rots in the
   opposite direction — new sound families never join — and the rust baseline
   makes the same shape of choice with pedantic + nursery. The cost is paid in
   public: a new stable noisy rule appears at the next pin bump and either
   gets fixed or gets a reasoned ignore.
+- `preview = true`, `explicit-preview-rules = true`, and five preview rules
+  in `extend-select`. Each one catches a bug that no stable rule reports:
+  - B909: changing a list, dict, or set while looping over it, which skips
+    items, never ends, or raises RuntimeError. It does not see a loop over
+    `ages.items()`.
+  - PLE4703: changing a set while looping over it, which raises
+    RuntimeError. B909 reports the same loops. PLE4703 adds the `.copy()`
+    rewrite, and it also fires when a `break` follows the change, which is
+    safe.
+  - PLW1514: opening a text file without `encoding`, which decodes with the
+    machine's locale.
+  - RUF045: a dataclass attribute without an annotation, which becomes a
+    class variable instead of a field.
+  - RUF075: a `@contextmanager` whose cleanup after `yield` is skipped when
+    the `with` body raises.
+
+  `explicit-preview-rules` keeps the other 134 preview rules at this pin
+  out of `ALL`. The flag itself has two side effects:
+  - Some stable rules report more under it. On httpx 0.29.0, starlette
+    1.11.2, anyio 4.17.0, and fastapi 0.170.4 (57,064 lines) that is 9
+    extra reports (PYI033 5, PYI066 2, F401 1, S310 1) and none fewer. The
+    five rules themselves add 4: PLW1514 3, RUF075 1, the others 0.
+  - ruff prints rule names instead of codes (`unused-import`, not `F401`).
+    `# noqa` rejects a name, so `output-prefer-rule-codes = true` under
+    `[tool.ruff]` keeps the codes.
+
+  The flag sits under `[tool.ruff.lint]`, so `ruff format` stays on the
+  stable style.
 - The ignore groups, every entry with its reason (the config carries them
   inline; summarized here):
   - **Formatter-owned byte choices** (W191, E111, E114, E117, D206, D300,
@@ -113,6 +140,37 @@ and the moved import breaks the model while ruff and mypy both pass:
 
 The same model on `your_package.base.House` gets the TC003 line above with
 the shipped config, and passes once `"your_package.base.House"` is listed.
+
+THE GATE IS TESTED (preview rules): each seed passes `ruff check .` and
+`mypy .` without the preview lines, fails `ruff check .` here (exit 1), and
+passes once fixed. B909 fires on the PLE4703 seed too:
+
+```text
+your_package/seed.py:8:13: B909 Mutation to loop iterable `rows` during iteration
+your_package/seed.py:7:5: PLE4703 Iterated set `steps` is modified within the `for` loop
+your_package/seed.py:8:10: PLW1514 `pathlib.Path(...).open` in text mode without explicit `encoding` argument
+your_package/seed.py:11:5: RUF045 Assignment without annotation found in dataclass body
+your_package/seed.py:11:5: RUF075 Context manager does not catch exceptions
+```
+
+An unlisted preview rule stays off. A function six blocks deep and a class
+with 21 public methods pass, and only naming the codes reports them:
+
+```text
+(ruff check .)                           All checks passed!
+(ruff check --select PLR0904,PLR1702 .)  your_package/seed.py:7:5: PLR1702 Too many nested blocks (6 > 5)
+                                         your_package/seed.py:17:1: PLR0904 Too many public methods (21 > 20)
+```
+
+The formatter stays on the stable style. A file that the preview style would
+rewrite is left alone:
+
+```text
+(ruff check --show-settings)       linter.preview = enabled
+                                   formatter.preview = disabled
+(ruff format --check .)            7 files already formatted
+(ruff format --preview --check .)  1 file would be reformatted, 6 files already formatted
+```
 
 ### Documentation — ruff D (google)
 
@@ -802,9 +860,13 @@ the documented decision, not a miss.
   new deprecation fails until the caller moves or the config carries a
   reasoned exemption for it. That is the point of the setting, and the
   exemption is one line.
-- `preview = false` is the deliberate refusal of ruff's nursery: preview
-  churns both the rule set and the formatter style within the same pin, and
-  the baseline prefers a stable surface that only moves when the pin moves.
+- ruff's lint preview is on for five named rules. The gain is five bugs
+  that no stable rule reports. The price is a surface that moves more often:
+  ruff changes a stable rule only in a minor release, but may change a
+  preview rule, or a stable rule's preview behavior, in a patch release
+  (ruff versioning policy). A ruff pin bump, patch bumps included, re-runs
+  the preview proof above. The rest of the preview set stays out through
+  `explicit-preview-rules`, and the formatter's preview style stays off.
 - `warn_unreachable` prints "Statement is unreachable" on type-analysis
   dead code; mypy documents exact silences (raises, `assert False`, NoReturn
   calls) to keep it spurious-free, and when a platform branch truly splits
@@ -834,20 +896,22 @@ the documented decision, not a miss.
 Stated as current facts, not a plan: nothing below is enforced today, and
 each entry names what changes the answer.
 
-- Nesting-depth caps. Ruff has no nesting-depth rule (the `nestif`-style
-  signal) and mypy does not count nesting. complexipy prices nesting inside
-  the cognitive score (three nested ifs score 6), but no gate caps nesting
-  on its own. What changes the answer: a nesting-depth rule in ruff's
-  stable set.
+- Nesting-depth caps. complexipy prices nesting inside the cognitive score
+  (three nested ifs score 6), but no gate caps nesting on its own, and mypy
+  does not count it. Ruff's rule is PLR1702 (too-many-nested-blocks, five
+  by default), a preview rule. Its code in `extend-select` would turn it
+  on. It is out because nobody has measured how often it fires on code that
+  passes complexipy. What changes the answer: that measurement.
 - Repeated literal promoted to a constant. PLR2004 only flags magic values
   used in comparisons; a string repeated across branches is invisible to
   the ruff/mypy surface. What changes the answer: a repeated-literal rule
   in ruff (the `goconst`-style check).
 - Interface and class-size caps. Ruff's size family is stable for functions
   (PLR0915 stays after the cyclomatic cut; PLR0911–PLR0912 are ignored as
-  cyclomatic-family) but the class-side cap (PLR0906, too many public
-  methods) is preview-only, and preview stays off by the baseline's own
-  rule. What changes the answer: PLR0906 graduating to stable.
+  cyclomatic-family). The class-side cap is PLR0904
+  (too-many-public-methods, 20 by default), a preview rule. Its code in
+  `extend-select` would turn it on. It is out because nobody has measured
+  its noise. What changes the answer: that measurement.
 - Module-level script complexity. complexipy scores functions; module-level
   control flow outside any function is unscored unless the analysis opts in
   with `--check-script`, which the gate deliberately does not (the repo's
@@ -859,9 +923,13 @@ each entry names what changes the answer.
   no `Args:` section — Google-nonconformant, yet it passes ruff at the pin
   (measured exit 0) and pydoclint's default mode, and pydoclint was refused
   after its fix claim failed empirical verification (neither skip-short
-  mode is Google-faithful). What changes the answer: a stable ruff DOC rule
-  auditing section-less docstrings, or the hole biting in practice — the
-  proven fallback is pydoclint with `--skip-checking-short-docstrings=False`
+  mode is Google-faithful). No ruff rule reports a missing `Args:` section,
+  preview included. The preview DOC family reports a missing `Returns:`
+  (DOC201), `Yields:` (DOC402), or `Raises:` (DOC501) section, and entries
+  that do not belong. Those are out because nobody has measured their noise.
+  What changes the answer: that measurement, a ruff rule for a missing
+  `Args:` section, or the hole biting in practice. The proven fallback is
+  pydoclint with `--skip-checking-short-docstrings=False`
   (deliberately stricter than Google).
 - Assertion-less tests. Nothing static here detects a test whose body runs
   no assertion — it passes vacuously. The nightly mutation run covers the
