@@ -35,8 +35,17 @@ pedantic = { level = "warn", priority = -1 }
 nursery = { level = "warn", priority = -1 }   # experimental; the pin makes its emission deterministic
 cargo = { level = "warn", priority = -1 }     # lints the manifest itself (wildcard dependencies and friends); cheap group, no code noise
 
-# --- group exceptions carry reasons; start empty and add them as they fire
-# future_not_send = "allow"             # e.g. template: single-threaded UI executor
+# --- group exceptions: lints these groups turn on whose advice is wrong here,
+# one reason each. A repo adds its own line with "# exception: <reason>".
+#
+# In edition 2024 an `if let` drops its scrutinee's temporaries before `else`
+# runs. The `map_or_else` this lint suggests keeps them alive, so a guard
+# taken in the scrutinee deadlocks a write in the else arm.
+option_if_let_else = "allow"
+# Contradicts rustc's unreachable_pub, on above. For a `pub(crate)` item in a
+# private module clippy says to use `pub`; for `pub` there, rustc says to use
+# `pub(crate)`.
+redundant_pub_crate = "allow"
 
 # --- restriction picks: not enabled by default; pick the ones your codebase
 # has real failure modes for, one reason each
@@ -54,6 +63,10 @@ print_stderr = "warn"
 # build, so stale suppressions surface on their own; a bare allow silences a
 # lint forever and reads as code that passed review by accident.
 allow_attributes_without_reason = "warn"
+# `let _ = semaphore.acquire().await;` drops the permit on that line, so the
+# code below it runs unguarded. The fix is a named binding, which lives to the
+# end of the scope: `let _permit = semaphore.acquire().await?;`.
+let_underscore_must_use = "warn"
 # Doc prose has exactly one mechanically checkable substance rule in any
 # rust tooling: each paragraph of a doc comment ends in punctuation
 # (restriction; the Google-style period rule). Adopted after the lint ran

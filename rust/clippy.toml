@@ -6,3 +6,29 @@
 # doc comments actually carry — spelled verbatim from the code, since the
 # whole point is that prose may reference them bare.
 doc-valid-idents = ["AcpClient", "OpenCode", "WKWebView", ".."]
+
+# A span guard held across .await stays entered while the thread runs other
+# tasks, so their events land in the wrong span. The tracing docs recommend
+# these two entries (docs.rs/tracing, Span::enter).
+await-holding-invalid-types = [
+  { path = "tracing::span::Entered", reason = "other tasks on this thread run inside the span while it is held; use `.instrument(span)` on the future, or `span.in_scope(|| ...)` around the sync part" },
+  { path = "tracing::span::EnteredSpan", reason = "other tasks on this thread run inside the span while it is held; use `.instrument(span)` on the future, or `span.in_scope(|| ...)` around the sync part" },
+]
+
+# Calls that block the thread an async runtime runs its tasks on. Clippy
+# cannot tell async code from sync code here, so the ban covers both; sync
+# code that means to block says so with a reasoned #[expect].
+#
+# allow-invalid: the futures path exists only with that crate's `executor`
+# feature and the tokio path only with `rt`. A crate that has the dependency
+# without the feature otherwise gets "does not refer to a reachable function"
+# on every run. It hides a path renamed upstream too, so rust/README.md
+# records both entries firing with the feature on.
+#
+# tokio's Runtime::block_on stays legal: #[tokio::main] expands to it, and it
+# is the right call at a sync entry point.
+disallowed-methods = [
+  { path = "std::thread::sleep", reason = "blocks the thread, so every other task on it waits; use `tokio::time::sleep(..).await`, or in sync code keep it under a reasoned #[expect(clippy::disallowed_methods)]" },
+  { path = "futures::executor::block_on", reason = "blocks the thread, and hangs when the future needs a task on that thread; use `.await`, or the runtime's own `block_on` at the entry point", allow-invalid = true },
+  { path = "tokio::runtime::Handle::block_on", reason = "panics when async code calls it; use `.await`, or `Handle::spawn` from sync code; a `spawn_blocking` thread may keep it under a reasoned #[expect(clippy::disallowed_methods)]", allow-invalid = true },
+]

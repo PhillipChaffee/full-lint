@@ -112,13 +112,15 @@ override: .typos.toml (bundled copy not used)
 
 This works for `.typos.toml`, `clippy.toml`, `deny.toml`, `lychee.toml`,
 `.jscpd.json`, `.yamllint.yaml`, `.gitleaks.toml` and
-`.markdownlint-cli2.jsonc`.
+`.markdownlint-cli2.jsonc`. Your file replaces the whole copy, so a
+`clippy.toml` of your own also drops the bans on blocking calls in async
+code; copy the entries you want from [`rust/clippy.toml`](rust/clippy.toml).
 
 **Lints.** You can add a lint to the managed block in `Cargo.toml`, with a
 reason. CI passes and shows a warning for each one:
 
 ```toml
-redundant_pub_crate = "allow"  # exception: contradicts rustc's unreachable_pub
+future_not_send = "allow"  # exception: a single-threaded UI executor never moves a future between threads
 ```
 
 You cannot lower or remove a standard lint; `./gates` fails if the block

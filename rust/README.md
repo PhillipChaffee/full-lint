@@ -44,6 +44,10 @@ has an `include:` list is left alone and the entry to add is printed.
   because the repo owner's deliberate choice beats the default; every run,
   `./gates list` and a CI warning annotation report it as
   `override: <file> (bundled copy not used)`, so it never passes silently.
+- Your own `clippy.toml` or `.clippy.toml` replaces the bundled copy whole;
+  the two are not merged. The repo loses `doc-valid-idents` and the bans on
+  blocking calls and held span guards (see "Linting"), so start from a copy
+  of `rust/clippy.toml` and keep the entries you want.
 - Managed files. The `[workspace.lints]` tables live in a marked block in
   the repo's Cargo.toml, and `rust-toolchain.toml` is managed whole. Both
   must equal the canonical copies here (`Cargo.toml.example` and
@@ -108,6 +112,23 @@ block `./gates sync` writes into a repo's Cargo.toml):
   reason and nothing records it. The suppression path stays
   `#[expect(lint, reason = "...")]`: a reasoned expect does not trip the pick,
   and an expect that stops firing fails the build on its own.
+- `let_underscore_must_use` is a pick too. `let _ = slots.acquire().await;`
+  drops the semaphore permit on that line, and the code below it runs
+  unguarded. Bind it to a name: `let _permit = slots.acquire().await?;`. A
+  value you mean to discard takes a reasoned `#[expect]`. The lint does not
+  see the assignment form `_ = slots.acquire().await;`, which drops the
+  permit the same way.
+- Two lints from the `nursery` group are off, because their advice is wrong:
+  - `option_if_let_else` turns `if let ... else` into `map_or_else`. In
+    edition 2024 an `if let` drops its scrutinee's temporaries before `else`
+    runs. The rewrite keeps them alive, so a read guard taken in the
+    scrutinee deadlocks a write in the else arm, and the rewrite passes the
+    gate. A std lock guard in the scrutinee still fails
+    `significant_drop_in_scrutinee`, whose advice is safe: read the value
+    into a `let` first.
+  - `redundant_pub_crate` contradicts rustc's `unreachable_pub`, which is on.
+    For a `pub(crate)` item in a private module clippy says to use `pub`; for
+    `pub` there, rustc says to use `pub(crate)`.
 - Every blanket exception documented in the table; one-offs in code as
   `#[expect(lint, reason = "...")]` — `expect`, not `allow`, so an exception
   that stops being needed fails the build instead of rotting.
@@ -118,9 +139,87 @@ block `./gates sync` writes into a repo's Cargo.toml):
   real identifier noise and not on your domain nouns. Appending the `..`
   sentinel keeps clippy's 70-entry default; new house nouns get added there
   rather than backtick-unusual prose.
+- `clippy.toml` also names what async code must not do. Each entry carries a
+  `reason` that says what to use instead, and clippy prints it.
+  - `await-holding-invalid-types`: tracing's `Entered` and `EnteredSpan`. A
+    span guard held across an `.await` stays entered while the thread runs
+    other tasks, so their events land in the wrong span.
+  - `disallowed-methods`: `std::thread::sleep`,
+    `futures::executor::block_on` and `tokio::runtime::Handle::block_on`.
+    The first two block the thread the runtime needs; the third panics when
+    async code calls it.
+
+  The sleep ban applies to every crate. The other paths cause no warning in
+  a crate that lacks the dependency, or that leaves tokio's `rt` or futures'
+  `executor` feature off.
 
 CI runs `cargo clippy --workspace --all-targets -- -D warnings` — so every
 warn level here is an error in CI. The doc lints do not take that courtesy path.
+
+Clippy cannot tell sync code from async code, so `disallowed-methods` covers
+both, tests included. Where blocking is right, keep the call and say why:
+
+```rust
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the poller owns this thread and runs no async tasks on it"
+)]
+pub fn wait() {
+    thread::sleep(Duration::from_millis(5));
+}
+```
+
+THE GATE IS TESTED (recorded runs of `./gates lint` in scratch repos with
+tokio, futures and tracing, at the pin):
+
+```text
+clean crate; no tokio, futures or tracing; or tokio
+  without rt and futures without executor  -> exit 0, no warnings
+
+let _ = slots.acquire().await;             -> "non-binding `let` on an expression
+                                              with `#[must_use]` type", exit 1
+let _permit = slots.acquire().await?;      -> exit 0
+_ = slots.acquire().await;                 -> exit 0 (the gap named above)
+
+let _guard = span.enter(); then .await     -> "holding a disallowed type across an
+                                              await point `tracing::span::Entered`",
+                                              exit 1
+let _guard = span.entered(); then .await   -> the same for
+                                              `tracing::span::EnteredSpan`, exit 1
+.instrument(span).await                    -> exit 0
+
+std::thread::sleep(..)                     -> "use of a disallowed method
+                                              `std::thread::sleep`", exit 1
+futures::executor::block_on(..)            -> the same for its path, exit 1
+handle.block_on(..) on a tokio Handle      -> the same for its path, exit 1
+tokio::time::sleep(..).await               -> exit 0
+#[tokio::main]                             -> exit 0
+the #[expect] above                        -> exit 0
+the #[expect] with the sleep removed       -> "this lint expectation is
+                                              unfulfilled", exit 1
+own clippy.toml with only doc-valid-idents -> "override: clippy.toml (bundled copy
+                                              not used)"; std::thread::sleep
+                                              passes, exit 0
+```
+
+The two exceptions, with the lint on and off. Each function reads a map and
+writes to it in the else arm; "run" calls it on an empty map:
+
+```text
+if let on a RefCell borrow     -> on: "use Option::map_or_else instead of an
+                                  if let/else", exit 1; off: exit 0; run: returns
+its map_or_else rewrite        -> on and off: exit 0; run: panics,
+                                  "RefCell already borrowed"
+if let on an RwLock read       -> on: the same error; off: "temporary with
+                                  significant `Drop` in `if let` scrutinee",
+                                  exit 1; run: returns
+its map_or_else rewrite        -> on and off: exit 0; run: hangs (exit 124
+                                  under timeout)
+value read into a let first    -> on: exit 1; off: exit 0; run: returns
+pub(crate) fn, private module  -> on: "pub(crate) function inside private
+                                  module", exit 1; off: exit 0
+pub fn, private module         -> on and off: "unreachable `pub` item", exit 1
+```
 
 ### Complexity — cognitive (arborist)
 
@@ -738,7 +837,8 @@ workflow, by documented decision.
   toolchain pin makes the emission deterministic; a channel bump re-runs the
   gate and fixes what moved, in the same commit.
 - `doc_markdown` false-positives are config, not prose edits: extend
-  `doc-valid-idents` with the identifier spelled AS THE CODE SPELLS IT.
+  `doc-valid-idents` with the identifier spelled AS THE CODE SPELLS IT, in a
+  repo `clippy.toml` that starts from a copy of `rust/clippy.toml`.
 
 ### Accepted gaps — signals no gate in this stack can catch
 
