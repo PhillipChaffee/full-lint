@@ -74,7 +74,7 @@ defect() {
 		# The shape Vite's templates ship: the root file checks nothing itself.
 		mv tsconfig.json tsconfig.app.json
 		printf '{\n  "files": [],\n  "references": [{ "path": "./tsconfig.app.json" }]\n}\n' >tsconfig.json
-		reason='checks none of the TypeScript files'
+		reason='checks no file of this repo'
 		;;
 	lint/warnings)
 		# eslint-plugin-only-warn's effect, by a rule the repo adds itself.

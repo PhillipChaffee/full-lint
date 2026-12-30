@@ -8,26 +8,36 @@
 # shellcheck shell=bash
 
 ts_dir="$FULL_LINT_ROOT/typescript"
-ts_bin="$ts_dir/node_modules/.bin"
-
 # `./gates tools` installs the toolchain once per lockfile, outside any
 # full-lint commit's cache entry, so moving the pin to a commit with the
-# same lockfile reinstalls nothing. The link puts it where this folder's
-# eslint.config.mjs resolves its plugins from.
+# same lockfile reinstalls nothing.
 # shellcheck disable=SC2154 # tools_dir is bin/full-lint's
 ts_toolchain="$tools_dir/typescript/$(sha256sum "$ts_dir/package-lock.json" | cut -c1-12)/node_modules"
-if [[ -d "$ts_toolchain" && ! -e "$ts_dir/node_modules" ]]; then
-	ln -sfn "$ts_toolchain" "$ts_dir/node_modules"
-fi
+ts_bin="$ts_toolchain/.bin"
 
-# The repo's eslint.config.mjs reaches full-lint's rules through this link,
-# as a relative path an editor can follow too. node_modules is never
-# committed, and npm leaves dot-directories in it alone. Only eslint depends
-# on it: tsconfig.json and vitest.config.ts stand alone, so the build and
-# `npm test` work on a checkout where ./gates has never run.
-if [[ -d node_modules ]]; then
-	ln -sfn "$ts_dir" node_modules/.full-lint
-fi
+# ts_link <target> <link>: leaves a link that is already right alone, because
+# another run may be reading it.
+ts_link() {
+	[[ "$(readlink "$2")" == "$1" ]] || ln -sfn "$1" "$2"
+}
+
+# What running the toolchain on this repo takes. eslint resolves two things
+# through links: this folder's eslint.config.mjs finds its plugins in
+# node_modules beside it, and the repo's eslint.config.mjs reaches this
+# folder's as node_modules/.full-lint, a relative path an editor can follow
+# too. npm leaves dot-directories in node_modules alone.
+ts_ready() {
+	if [[ ! -x "$ts_bin/eslint" ]]; then
+		echo "full-lint: the TypeScript toolchain is not installed; run ./gates tools" >&2
+		return 1
+	fi
+	if [[ ! -d node_modules ]]; then
+		echo "full-lint: no node_modules here; run npm ci" >&2
+		return 1
+	fi
+	ts_link "$ts_toolchain" "$ts_dir/node_modules"
+	ts_link "$ts_dir" node_modules/.full-lint
+}
 
 lang_init_check() {
 	if [[ ! -f package.json ]]; then
@@ -49,7 +59,7 @@ lang_init() {
 		fi
 	done
 	if ! grep -qE '"vitest"' package.json || ! grep -qE '"@vitest/coverage-v8"' package.json; then
-		echo "init: next, add the test runner: npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript"
+		echo "init: next, add the test runner: npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript@6"
 	fi
 }
 
@@ -57,17 +67,13 @@ lang_init() {
 # node_modules; CI's hygiene job has neither.
 # shellcheck disable=SC2154 # gate_groups is lib/run.sh's
 prepare_gates() {
-	local i code=0
-	for i in "$@"; do [[ "${gate_groups[$i]}" == code ]] && code=1; done
-	[[ "$code" -eq 1 ]] || return 0
-	if [[ ! -x "$ts_bin/eslint" ]]; then
-		echo "full-lint: the TypeScript toolchain is not installed; run ./gates tools" >&2
-		return 1
-	fi
-	if [[ ! -d node_modules ]]; then
-		echo "full-lint: no node_modules here; run npm ci" >&2
-		return 1
-	fi
+	local i
+	for i in "$@"; do
+		if [[ "${gate_groups[$i]}" == code ]]; then
+			ts_ready
+			return
+		fi
+	done
 }
 
 config_add .typos.toml typescript/.typos.toml
@@ -75,16 +81,6 @@ config_add .prettierignore typescript/.prettierignore
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
 config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*')
-
-# prettier and knip read settings from package.json too.
-lang_overrides() {
-	[[ -f package.json ]] || return 0
-	local key
-	for key in prettier knip; do
-		node -e 'process.exit(process.argv[1] in JSON.parse(fs.readFileSync("package.json", "utf8")) ? 0 : 1)' "$key" || continue
-		report_override package.json "its \"$key\" key, read beside full-lint's config"
-	done
-}
 
 # prettier does not format the CI files: yamllint's default rules want two
 # spaces before a comment and none inside braces, prettier writes one of
@@ -96,46 +92,29 @@ ts_prettier() {
 		--ignore-path .gitignore --ignore-path "$(cfg .prettierignore)"
 }
 
-# Every boolean flag scaffold/tsconfig.json sets, bar skipLibCheck. A flag
-# on the command line beats the repo's tsconfig, so none can be turned off
-# there.
-# shellcheck disable=SC2034 # read by the types gate's command string
-ts_floor=(--strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --noImplicitOverride --noFallthroughCasesInSwitch --noImplicitReturns --noPropertyAccessFromIndexSignature --noUncheckedSideEffectImports --verbatimModuleSyntax --noUnusedLocals --noUnusedParameters)
-# A file can keep `strict` and still turn off one of the flags it stands
-# for, or all of them with noCheck.
-ts_floor+=(--noImplicitAny --noImplicitThis --strictBindCallApply --strictBuiltinIteratorReturn --strictFunctionTypes --strictNullChecks --strictPropertyInitialization --useUnknownInCatchVariables --noCheck false)
+# A flag on the command line beats the repo's tsconfig, so none of these can
+# be turned off there: every flag scaffold/tsconfig.json sets bar
+# skipLibCheck, the flags `strict` stands for, which a file can turn off one
+# by one, and noCheck, which turns off all of them.
+ts_floor=(
+	--strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes
+	--noImplicitOverride --noFallthroughCasesInSwitch --noImplicitReturns
+	--noPropertyAccessFromIndexSignature --noUncheckedSideEffectImports
+	--verbatimModuleSyntax --noUnusedLocals --noUnusedParameters
+	--noImplicitAny --noImplicitThis --strictBindCallApply
+	--strictBuiltinIteratorReturn --strictFunctionTypes --strictNullChecks
+	--strictPropertyInitialization --useUnknownInCatchVariables
+	--noCheck false
+)
 
+# tsc passes a root file that only references other projects, having checked
+# nothing.
 ts_types() {
 	"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}" || return 1
-	# What tsconfig.json leaves out is the repo's call, so it only warns. One
-	# that checks nothing, as a root file that only references others, fails.
-	local here sources unchecked message f
-	here="$(pwd -P)/"
-	sources="$(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
-		'*.ts' '*.tsx' '*.mts' '*.cts' ':!*.d.ts' ':!*.d.mts' ':!*.d.cts' |
-		while IFS= read -r f; do if [[ -f "$f" ]]; then echo "$f"; fi; done | sort)"
-	unchecked="$(comm -23 <(echo "$sources") \
-		<("$ts_bin/tsc" -p tsconfig.json --listFilesOnly | while IFS= read -r f; do echo "${f#"$here"}"; done | sort))"
-	[[ -n "$unchecked" ]] || return 0
-	if [[ "$unchecked" == "$sources" ]]; then
-		echo "tsconfig.json checks none of the TypeScript files in this repo"
+	if ! "$ts_bin/tsc" -p tsconfig.json --listFilesOnly | grep -v /node_modules/ >/dev/null; then
+		echo "tsconfig.json checks no file of this repo"
 		return 1
 	fi
-	message="tsconfig.json leaves TypeScript files unchecked: ${unchecked//$'\n'/, }"
-	echo "warning: $message"
-	if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then echo "::warning file=tsconfig.json::$message"; fi
-}
-
-# The repo's eslint config when it has one, else full-lint's as it is.
-ts_eslint() {
-	local f
-	for f in eslint.config.mjs eslint.config.js eslint.config.cjs eslint.config.ts eslint.config.mts; do
-		if [[ -f "$f" ]]; then
-			"$ts_bin/eslint" "$@"
-			return
-		fi
-	done
-	"$ts_bin/eslint" --config "$ts_dir/eslint.config.mjs" "$@"
 }
 
 # Thresholds on the command line beat vitest.config.ts, so the 95% floor
@@ -189,7 +168,7 @@ mutation_tools=()
 {
 	gate code format 'ts_prettier --check'
 	gate code types ts_types
-	gate code lint 'ts_eslint . --max-warnings 0'
+	gate code lint '"$ts_bin/eslint" . --max-warnings 0'
 	gate code lint-floor 'node "$ts_dir/eslint-floor.mjs"'
 	gate code coverage ts_coverage
 	gate code unused '"$ts_bin/knip" --config "$(cfg knip.jsonc)"'
@@ -207,8 +186,9 @@ mutation_tools=()
 lang_own_packages() { :; }
 
 lang_fix() {
+	ts_ready || return 1
 	ts_prettier --write
-	ts_eslint . --fix
+	"$ts_bin/eslint" . --fix
 	shell_files | xargs -r -d '\n' shfmt -w
 }
 

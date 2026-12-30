@@ -37,16 +37,16 @@ What the repo keeps, and how the floor holds for each:
 
 | file | what is in it | how the floor holds |
 | --- | --- | --- |
-| `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless its line carries `// Exception: <reason>`, and then CI warns |
-| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file. Files that `include` leaves out are a warning; checking none of them fails |
+| `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless the config entry that changes it has `name: "exception: <reason>"`, and then CI warns |
+| `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file. A file that checks nothing, as one that only references other projects, fails |
 | `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
 | `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
-| `.prettierrc`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own, and the `prettier` and `knip` keys of `package.json` | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
+| `.prettierrc`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
 
 `eslint.config.mjs` imports the rules through
 `./node_modules/.full-lint`, a link `./gates` keeps pointing at the pinned
 commit's `typescript/` folder. It is a plain relative import, so an editor's
-ESLint extension follows it once `./gates` has run. Only eslint needs the
+ESLint extension follows it once a code gate has run. Only eslint needs the
 link: the build and `npm test` work on a checkout where `./gates` never ran.
 
 ```bash
