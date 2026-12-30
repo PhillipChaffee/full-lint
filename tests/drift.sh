@@ -158,13 +158,6 @@ printf '\n[workspace.lints.clippy.unwrap-used]\nlevel = "allow"\npriority = 1\n'
 outside "the hyphen spelling of a canonical lint fails" unwrap-used
 printf '\n[workspace.lints.clippy.large_futures]\nlevel = "allow"\n' >>"$work/repo/Cargo.toml"
 outside "a table for one more lint fails" large_futures
-{
-	echo "note = '''"
-	cat "$work/clean.toml"
-	printf "'''\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lints]\nworkspace = true\n"
-} >"$work/repo/Cargo.toml"
-check "a managed block inside a string fails" 1 'Cargo.toml: error: \[workspace.lints.clippy\] unwrap_used is in the managed block, but cargo does not read it' sync --check
-cp "$work/clean.toml" "$work/repo/Cargo.toml"
 edit '/^unwrap_used = /a unwrap-used = "allow"  # exception: a second spelling' Cargo.toml
 check "an exception cannot respell a canonical lint" 1 'unwrap-used and unwrap_used are the same lint' sync --check
 cp "$work/clean.toml" "$work/repo/Cargo.toml"

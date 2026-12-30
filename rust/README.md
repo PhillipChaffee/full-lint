@@ -421,13 +421,8 @@ own `.typos.toml` replaces).
 typos --config rust/.typos.toml
 ```
 
-Remedy: fix the spelling, or add the identifier to `.typos.toml` with a
-reason (the root config is the union this repo needs — a ruff rule family
-name, the deliberate mistyped-tag example, the seeded-proof quote words,
-and GNU grep's PCRE flag token from the typescript bidi step — and the
-python/, typescript/, go/, and rust/ folder canonicals carry the trimmed
-subsets a bootstrapped repo can actually hit, so a genuine misspelling the
-root union covers cannot hide behind an inert allowance there).
+Remedy: fix the spelling, or allow the word in a `.typos.toml` of your own, with
+a reason. The bundled file allows no misspellings.
 Measured wall time: 0.02s on this repo.
 THE GATE IS TESTED: a clean tree exits 0; a seeded misspelling fails:
 
@@ -645,9 +640,9 @@ same severity as its code: shellcheck (v0.11.0), shfmt -d (v3.14.0),
 yamllint (v1.38.0, bundled config `.yamllint.yaml`), and actionlint
 (v1.7.12). The shell gates cover the tracked `*.sh` files plus the `./gates`
 stub, and pass every file to one tool call, so any failing file fails the
-gate. yamllint reads `.github/workflows/*.yml` and `.gitlab-ci.yml`;
+gate. yamllint reads the files in `.github/workflows/` and `.gitlab-ci.yml`;
 actionlint reads the GitHub workflows only. A repo with nothing to lint
-passes and says so, because a GitLab-only repo has no GitHub workflow.
+passes, because a GitLab-only repo has no GitHub workflow.
 
 ```bash
 { git ls-files -- "*.sh"; echo gates; } | xargs -r -d "\n" shellcheck

@@ -69,13 +69,23 @@ check "the pinned toolchain installs before the gates start" 0 'rustup args: too
 # Files a tool reads on its own, beside the config the gate passes it, are
 # reported like an override: they can switch checks off just the same.
 rm -f "$work/repo/rust-toolchain.toml"
-mkdir -p "$work/repo/docs" "$work/repo/.cargo" "$work/repo/.github" "$work/repo/vendor/fork"
+mkdir -p "$work/repo/docs" "$work/repo/.cargo" "$work/repo/.github/workflows" "$work/repo/vendor/fork"
 for file in _typos.toml docs/typos.toml docs/.markdownlint.json .lycheeignore .gitleaksignore .ignore \
 	.shellcheckrc .editorconfig osv-scanner.toml .github/actionlint.yaml \
-	rustfmt.toml .cargo/config.toml deny.exceptions.toml rust-toolchain; do
+	rustfmt.toml .cargo/config.toml .cargo/mutants.toml deny.exceptions.toml rust-toolchain; do
 	: >"$work/repo/$file"
 	check "$file is reported" 0 "^override: $file \(read beside full-lint's config\)\$" '' list
 	rm "$work/repo/$file"
+done
+: >"$work/repo/.cargo/mutants.toml"
+check "the nightly mutation run reports them too" 1 '^override: \.cargo/mutants\.toml' '' mutation
+rm "$work/repo/.cargo/mutants.toml"
+: >"$work/repo/.github/workflows/actionlint.yml"
+check "a workflow named after a tool is not" 0 'todo-policy' '^override: ' list
+for table in 'Cargo.toml [package.metadata.typos.default]' 'docs/Cargo.toml [workspace.metadata.typos]' 'pyproject.toml [tool.typos.files]'; do
+	echo "${table#* }" >"$work/repo/${table%% *}"
+	check "a typos table in ${table%% *} is reported" 0 "^override: ${table%% *} \(holds settings" '' list
+	rm "$work/repo/${table%% *}"
 done
 : >"$work/repo/vendor/fork/.editorconfig"
 check "a vendored crate's own files are not" 0 'todo-policy' '^override: vendor' list

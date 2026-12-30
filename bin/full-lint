@@ -97,6 +97,7 @@ tools)
 	"$FULL_LINT_ROOT/tools/install.sh" "$tools_dir" "${wanted[@]}"
 	;;
 mutation)
+	report_overrides
 	lang_mutation
 	;;
 init)
