@@ -50,9 +50,7 @@ cfg() {
 
 report_override() {
 	echo "override: $1 ($2)"
-	if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-		echo "::warning file=$1::override: $1 ($2)"
-	fi
+	annotate "$1" "override: $1 ($2)"
 }
 
 report_overrides() {
