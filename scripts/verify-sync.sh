@@ -121,19 +121,6 @@ swift/locked-resolution.py	swift/init-swift-repo/templates/locked-resolution.py
 PAIRINGS
 )
 
-# typescript/init-typescript-repo/browser.py writes the browser profile from
-# full-lint's own configs and from the files in templates/ that differ. Its
-# package.json must pin every tool the toolchain manifest pins, at the same
-# version.
-ts_templates=typescript/init-typescript-repo/templates
-dev_pins() {
-	sed -n '/"devDependencies"/,/}/p' "$1" | grep -oE '"[^"]+": "[0-9][^"]*"' | sort
-}
-while read -r pin; do
-	echo "DRIFTED: $ts_templates/package.json lacks the toolchain's $pin"
-	fail=1
-done < <(comm -23 <(dev_pins typescript/package.json) <(dev_pins "$ts_templates/package.json"))
-
 # Cross-folder drift check: the hygiene install blocks and the license
 # allow-list are intentionally shared across the three copy-model folder
 # ci.yml files and the root dogfood workflow (jscpd ignores those globs and
@@ -156,7 +143,7 @@ fingerprint() {
 		sed 's/^[[:space:]]*//' | sort | sha256sum | awk '{print $1}'
 }
 expected_license='MIT,Apache-2.0,ISC,BSD-3-Clause,BSD-2-Clause,MPL-2.0,PSF-2.0,Unicode-3.0,Python-2.0,Unlicense,CC0-1.0,0BSD,Apache-1.1,BSD-3-Clause-Clear,LGPL-3.0-only,BlueOak-1.0.0,CC-BY-3.0'
-for f in .github/workflows/hygiene.yml python/ci.yml go/ci.yml "$ts_templates/ci.yml"; do
+for f in .github/workflows/hygiene.yml python/ci.yml go/ci.yml typescript/init-typescript-repo/templates/ci.yml; do
 	fp="$(fingerprint "$f")"
 	if [[ "$fp" != "$(fingerprint .github/workflows/hygiene.yml)" ]]; then
 		echo "CROSS-FOLDER DRIFT: $f install block differs from .github/workflows/hygiene.yml"
@@ -187,7 +174,7 @@ runner_fingerprint() {
 		tr -d "\042\047\134" |
 		sort | sha256sum | awk '{print $1}'
 }
-for f in python/run-gates.sh go/run-gates.sh "$ts_templates/run-gates.sh" shell/run-gates.sh; do
+for f in python/run-gates.sh go/run-gates.sh typescript/init-typescript-repo/templates/run-gates.sh shell/run-gates.sh; do
 	if [[ "$(runner_fingerprint "$f")" != "$(runner_fingerprint python/run-gates.sh)" ]]; then
 		echo "CROSS-FOLDER DRIFT: $f hygiene gate entries differ from python/run-gates.sh"
 		fail=1

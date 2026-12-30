@@ -34,7 +34,7 @@ def install(root: Path, directory: str, name: str) -> None:
         for source in (TYPESCRIPT / "eslint.config.mjs", TYPESCRIPT / ".prettierignore",
                        TEMPLATES / "vitest.config.ts")
     }
-    manifest = json.loads((TEMPLATES / "package.json").read_text())
+    manifest = json.loads((TYPESCRIPT / "package.json").read_text())
     manifest["name"] = name
     manifest["scripts"]["typecheck"] = " && ".join(
         f"tsc --noEmit -p {project}" for project in (
@@ -42,7 +42,7 @@ def install(root: Path, directory: str, name: str) -> None:
         )
     )
     files[package / "package.json"] = json.dumps(manifest, indent=2) + "\n"
-    lock = json.loads((TEMPLATES / "package-lock.json").read_text())
+    lock = json.loads((TYPESCRIPT / "package-lock.json").read_text())
     lock["name"] = lock["packages"][""]["name"] = name
     files[package / "package-lock.json"] = json.dumps(lock, indent=2) + "\n"
     files[package / "tsconfig.json"] = (TYPESCRIPT / "scaffold/tsconfig.json").read_text().replace(

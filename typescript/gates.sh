@@ -4,6 +4,7 @@
 # Two installs meet here. The lint toolchain (eslint and its plugins, tsc,
 # prettier, knip, dependency-cruiser, lockfile-lint) is full-lint's: it is
 # pinned by this folder's package-lock.json and installed by `./gates tools`.
+# The browser profile starts from the same manifest, so it lists vitest too.
 # vitest is the repo's own devDependency, because its test files import it.
 # shellcheck shell=bash
 
