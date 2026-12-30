@@ -39,7 +39,7 @@ What the repo keeps, and how the floor holds for each:
 | --- | --- | --- |
 | `eslint.config.mjs` | `[...fullLint]` plus the repo's own rules | the `lint-floor` gate compares the effective rules with this folder's for every file git does not ignore; an ignored file, or a rule that is off, a warning, or has different options, fails unless the config entry that causes it has `name: "exception: <reason>"`, and then CI warns |
 | `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file. A file that checks nothing, as one that only references other projects, fails |
-| `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
+| `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line. Without `coverage.include`, vitest does not count a file no test imports |
 | `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
 | `.prettierrc`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
 
@@ -131,7 +131,9 @@ the `./gates` stub is stale.
 - Stale suppressions fail the build: `linterOptions.reportUnusedDisableDirectives`
   is escalated from eslint's warn default to `error`, so an
   `eslint-disable` whose rule no longer fires is a build failure, not a
-  suggestion. Proven: a seeded stale directive fails the lint run.
+  suggestion. The `lint` gate says so on the command line too, which beats a
+  repo's own `linterOptions`. Proven: a seeded stale directive fails the lint
+  run.
 - Deliberately absent, with reasons: `spaced-comment` is deprecated in
   core (8.53.0, moved to @stylistic) and prettier owns comment whitespace
   in this stack; typescript-eslint's `stylistic` preset is opinion-heavy
@@ -274,13 +276,8 @@ configuration in the repo-root `.typos.toml`).
 typos
 ```
 
-Remedy: fix the spelling, or add the identifier to `.typos.toml` with a
-reason (the root config is the union this repo needs — a ruff rule family
-name, the deliberate mistyped-tag example, the seeded-proof quote words,
-and GNU grep's PCRE flag token from the typescript bidi step — and the
-python/, typescript/, go/, and rust/ folder canonicals carry the trimmed
-subsets a bootstrapped repo can actually hit, so a genuine misspelling the
-root union covers cannot hide behind an inert allowance there).
+Remedy: fix the spelling, or allow the word in a `.typos.toml` of your own, with
+a reason. The bundled file allows no misspellings.
 Measured wall time: 0.02s on this repo.
 THE GATE IS TESTED: a clean tree exits 0; a seeded misspelling fails:
 
@@ -317,13 +314,11 @@ lychee: [ERROR] http://127.0.0.1:9/dead (at 1:1) | Connection refused
 ### Hygiene — secret scan (gitleaks)
 
 `gitleaks` scans for committed credentials (v8.30.1, default rule set;
-config in the repo-root `.gitleaks.toml`). CI scans the full git history
-(`fetch-depth: 0`), so an already-committed secret is caught too; the local
-runner scans the working tree with `--no-git`.
+config in the repo-root `.gitleaks.toml`). It scans the git history, so an
+already-committed secret is caught too. CI fetches all of it (`fetch-depth: 0`).
 
 ```bash
-gitleaks detect --source . --redact     # CI: full history
-gitleaks detect --no-git --redact       # local runner: working tree
+gitleaks detect --source . --redact
 ```
 
 Remedy: rotate the secret, purge it from history, and never allowlist a real
@@ -460,32 +455,30 @@ error no-circular: src/cycle_a.ts → src/cycle_b.ts → src/cycle_a.ts
 error entry-is-leaf: src/entry_importer.ts → src/index.ts
 ```
 
-### Hygiene — bidi and invisible-character hygiene (grep)
+### Hygiene — bidi and invisible-character hygiene (git grep)
 
-A plain, auditable grep step (no new dependency) fails the build on bidi
+A plain, auditable search (no new dependency) fails the build on bidi
 and invisible control characters in source files — the Trojan Source attack
-vector (Unicode Technical Standard #39). CI runs GNU grep with PCRE:
+vector (Unicode Technical Standard #39). The pattern is `ts_bidi`'s in
+`gates.sh`; `git grep` reads the files git does not ignore:
 
 ```bash
-! grep -rPn "[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}-\x{200F}\x{2060}-\x{2064}\x{FEFF}\x{00AD}\x{180E}]" --include='*.ts' --include='*.tsx' --include='*.js' --include='*.cjs' --include='*.mjs' --include='*.json' --include='*.md' --exclude-dir=node_modules --exclude-dir=coverage --exclude-dir=.git --exclude-dir=stryker-tmp --exclude-dir=mutants .
+./gates bidi-hygiene
 ```
 
 The banned classes, each a reason: U+202A-202E (bidi embedding and
 overrides — they reorder rendered text so the reviewer reads something
 else), U+2066-2069 (bidi isolates and first-strong overrides, same
 reordering vector), U+200B-200F (zero-width spaces and the LRM/RLM marks —
-invisible identifier-splitting), U+2060-2064 (invisible math operators),
+invisible identifier-splitting; U+200D may join two emoji into one), U+2060-2064 (invisible math operators),
 U+FEFF (zero-width no-break space / BOM, an invisible homoglyph), U+00AD
 (soft hyphen, invisible identifier-splitting), and U+180E (Mongolian vowel
 separator, historically a zero-width space). The boundary: ordinary
 non-ASCII text is fine — accented words and emoji in docs pass; only the
-invisible control characters are banned. `node_modules` and the report
-directories are excluded, so dependency trees carrying such characters in
-their own tables never fail your build. Remedy: rewrite the identifier or
+invisible control characters are banned. Remedy: rewrite the identifier or
 comment without the invisible characters. Measured wall time: 0.1s on the
-template fixture. THE GATE IS TESTED: the clean tree passes (grep exits 1
-— no match — and the inverted step exits 0); a seeded zero-width space
-inside an identifier fails (grep exit 0), while a seeded accented-word +
+template fixture. THE GATE IS TESTED: the clean tree passes; a seeded
+zero-width space inside an identifier fails, while a seeded accented-word +
 emoji file still passes:
 
 ```text

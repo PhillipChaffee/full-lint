@@ -17,9 +17,14 @@ ts_toolchain="$tools_dir/typescript/$(sha256sum "$ts_dir/package-lock.json" | cu
 ts_bin="$ts_toolchain/.bin"
 
 # ts_link <target> <link>: leaves a link that is already right alone, because
-# another run may be reading it.
+# another run may be reading it. ln would put the link inside a real directory.
 ts_link() {
-	[[ "$(readlink "$2")" == "$1" ]] || ln -sfn "$1" "$2"
+	[[ "$(readlink "$2")" != "$1" ]] || return 0
+	if [[ -e "$2" && ! -L "$2" ]]; then
+		echo "full-lint: $2 has to be a link to $1; delete what is there" >&2
+		return 1
+	fi
+	ln -sfn "$1" "$2"
 }
 
 # What running the toolchain on this repo takes. eslint resolves two things
@@ -36,8 +41,8 @@ ts_ready() {
 		echo "full-lint: no node_modules here; run npm ci" >&2
 		return 1
 	fi
-	ts_link "$ts_toolchain" "$ts_dir/node_modules"
-	ts_link "$ts_dir" node_modules/.full-lint
+	ts_link "$ts_toolchain" "$ts_dir/node_modules" &&
+		ts_link "$ts_dir" node_modules/.full-lint
 }
 
 lang_init_check() {
@@ -59,11 +64,6 @@ ts_scaffold() {
 			return
 		fi
 	done
-	if ! grep -qE '"vitest"' package.json || ! grep -qE '"@vitest/coverage-v8"' package.json; then
-		echo "init: next, add the test runner: npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript@6"
-	fi
-}
-
 	cp "$ts_dir/scaffold/$file" "$file"
 	echo "init: wrote $file"
 }
@@ -73,6 +73,11 @@ lang_init() {
 	ts_scaffold tsconfig.json tsconfig.json
 	ts_scaffold eslint.config.mjs eslint.config.*
 	ts_scaffold vitest.config.ts vitest.config.* vite.config.*
+	if ! grep -qE '"vitest"' package.json || ! grep -qE '"@vitest/coverage-v8"' package.json; then
+		echo "init: next, add the test runner: npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript@6"
+	fi
+}
+
 # prepare_gates <index>...: only the code gates run the toolchain or read
 # node_modules; CI's hygiene job has neither.
 # shellcheck disable=SC2154 # gate_groups is lib/run.sh's
@@ -90,7 +95,8 @@ config_add .typos.toml typescript/.typos.toml
 config_add .prettierignore typescript/.prettierignore
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
-config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*')
+config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*' 'lockfile-lint.config.*')
+config_inside+=('package.json "lockfile-lint":')
 
 # prettier does not format the CI files: yamllint's default rules want two
 # spaces before a comment and none inside braces, prettier writes one of
@@ -128,7 +134,8 @@ ts_types() {
 }
 
 # Thresholds on the command line beat vitest.config.ts, so the 95% floor
-# cannot be lowered there. The lcov report is written before the thresholds
+# cannot be lowered there. What counts is still that file's to say: without
+# coverage.include, vitest leaves out a file no test imports. The lcov report is written before the thresholds
 # are judged, so CI can upload a failing run's report.
 ts_coverage() {
 	if [[ ! -x node_modules/.bin/vitest ]]; then
@@ -157,14 +164,14 @@ ts_lockfiles() {
 # Trojan Source hygiene: bidi overrides and isolates, zero-width and
 # direction marks, invisible math marks, the BOM, the soft hyphen and the
 # Mongolian vowel separator are invisible to a reviewer and useful for
-# spoofing an identifier. Ordinary non-ASCII text passes.
+# spoofing an identifier. Ordinary non-ASCII text passes, and so does the
+# joiner (U+200D) between the two halves of an emoji.
 ts_bidi() {
-	local files=() rc=0
-	mapfile -d '' files < <(git ls-files --cached --others --exclude-standard -z -- '*.ts' '*.tsx' '*.cts' '*.mts' '*.js' '*.cjs' '*.mjs' '*.json' '*.md')
-	[[ ${#files[@]} -gt 0 ]] || return 0
-	# \x{...} above 0xFF needs a UTF-8 locale; in the C locale grep stops
+	local rc=0
+	# \x{...} above 0xFF needs a UTF-8 locale; in the C locale the search stops
 	# with an error, and only "no match" (1) may read as a pass.
-	LC_ALL=C.UTF-8 grep -nP '[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}-\x{200F}\x{2060}-\x{2064}\x{FEFF}\x{00AD}\x{180E}]' -- "${files[@]}" || rc=$?
+	LC_ALL=C.UTF-8 git grep --untracked -nP '[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}\x{200C}\x{200E}\x{200F}\x{2060}-\x{2064}\x{FEFF}\x{00AD}\x{180E}]|(?<![\p{So}\p{Sk}\x{FE0F}])\x{200D}|\x{200D}(?!\p{So})' \
+		-- '*.ts' '*.tsx' '*.cts' '*.mts' '*.js' '*.cjs' '*.mjs' '*.json' '*.md' || rc=$?
 	[[ "$rc" -eq 1 ]]
 }
 
@@ -178,7 +185,7 @@ mutation_tools=()
 {
 	gate code format 'ts_prettier --check'
 	gate code types ts_types
-	gate code lint '"$ts_bin/eslint" . --max-warnings 0'
+	gate code lint '"$ts_bin/eslint" . --max-warnings 0 --report-unused-disable-directives-severity error'
 	gate code lint-floor 'node "$ts_dir/eslint-floor.mjs"'
 	gate code coverage ts_coverage
 	gate code unused '"$ts_bin/knip" --config "$(cfg knip.jsonc)"'
@@ -191,8 +198,8 @@ mutation_tools=()
 	gate hygiene sync-check drift_check
 }
 
-# npm has no notion of a workspace package that reads as an unlicensed
-# dependency: the repo's own package is not in its lockfile's package list.
+# npm leaves the repo's own package out of its lockfile's package list. The
+# members of an npm workspace are in it, and each needs a license field.
 lang_own_packages() { :; }
 
 lang_fix() {

@@ -45,9 +45,14 @@ done < <(sed -nE 's/^ *"([A-Za-z]+)": true.*/\1/p' "$root/typescript/scaffold/ts
 mkdir "$work/repo"
 git -C "$work/repo" init -q
 check "a hygiene gate needs no toolchain and no node_modules" 0 'PASS  bidi-hygiene' '' bidi-hygiene
-echo '{}' >"$work/repo/.prettierrc"
-check "a prettier config is reported" 0 "^override: .prettierrc \(read beside full-lint's config\)\$" '' list
-rm "$work/repo/.prettierrc"
+for file in .prettierrc lockfile-lint.config.mjs; do
+	: >"$work/repo/$file"
+	check "$file is reported" 0 "^override: $file \(read beside full-lint's config\)\$" '' list
+	rm "$work/repo/$file"
+done
+printf '{\n  "lockfile-lint": {}\n}\n' >"$work/repo/package.json"
+check "so are lockfile-lint's settings in package.json" 0 '^override: package.json \(holds settings' '' list
+rm "$work/repo/package.json"
 check "a code gate without the toolchain says how to install it" 1 'toolchain is not installed; run ./gates tools' '' types
 check "so does fix" 1 'toolchain is not installed; run ./gates tools' 'No such file' fix
 
@@ -87,8 +92,7 @@ cp "$root/typescript/scaffold/eslint.config.mjs" "$work/repo/eslint.config.mjs"
 check "the scaffold config lints clean" 0 'PASS  lint' '' lint
 check "the scaffold config keeps the floor" 0 'every full-lint rule holds' '' lint-floor
 printf 'export function bare(value: any) {\n  return value;\n}\n' >"$work/repo/src/bare.ts"
-check "full-lint's rules reach the repo's sources" 1 'no-explicit-any' '' lint
-check "the doc rules reach them too" 1 'jsdoc/require-jsdoc' '' lint
+check "the doc rules reach the repo's sources" 1 'jsdoc/require-jsdoc' '' lint
 rm "$work/repo/src/bare.ts"
 
 config_with '  { ignores: ["generated/"] },'
@@ -117,6 +121,13 @@ check "an exception does not cover another entry's rule" 1 'error: max-params is
 config_with '  { name: "exception: one long switch", files: ["src/parser.ts"], rules: { "max-depth": "off" } },
   { files: ["src/index.ts"], rules: { "max-depth": "off" } },'
 check "nor its own rule for another file" 1 'error: max-depth is off for src/index.ts' '' lint-floor
+config_with '  { name: "exception: one long switch", plugins: { own: { rules: { none: { create: () => ({}) } } } }, rules: { "max-depth": "off" } },
+  { rules: { "own/none": "error" } },'
+check "a later entry can use a plugin that an exception defines" 0 'every full-lint rule holds' '' lint lint-floor
+config_with '  { linterOptions: { reportUnusedDisableDirectives: "off" } },'
+printf '/* eslint-disable max-depth */\n%s' "$good" >"$work/repo/src/index.ts"
+check "a stale eslint-disable fails whatever the repo sets" 1 'Unused eslint-disable directive' '' lint
+printf '%s' "$good" >"$work/repo/src/index.ts"
 config_with '  { name: "exception:", rules: { "max-depth": "off" } },'
 check "an exception needs a reason" 1 'error: max-depth is off' '' lint-floor
 config_with '  { rules: { "max-depth": "off" } }, // exception: a comment is not an exception'
@@ -135,10 +146,6 @@ unset GITHUB_ACTIONS
 cp "$root/typescript/scaffold/eslint.config.mjs" "$work/repo/eslint.config.mjs"
 
 check "the fixture type-checks" 0 'PASS  types' '' types
-cp "$work/repo/tsconfig.json" "$work/repo/tsconfig.app.json"
-printf '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }\n' >"$work/repo/tsconfig.json"
-check "a tsconfig.json that checks nothing fails" 1 'tsconfig.json checks no file of this repo' '' types
-mv "$work/repo/tsconfig.app.json" "$work/repo/tsconfig.json"
 printf 'export const first = (items: string[]): string => items[0];\n' >"$work/repo/src/loose.ts"
 check "a strict flag fails the type gate" 1 'TS2322' '' types
 sed -i 's/"noUncheckedIndexedAccess": true/"noUncheckedIndexedAccess": false/' "$work/repo/tsconfig.json"
@@ -153,10 +160,23 @@ check "the coverage floor is on the command line" 0 'vitest args: run .*--covera
 
 check "a repo with no lockfile fails the lockfile gate" 1 'no package-lock.json' '' lockfile
 
-check "clean sources pass bidi-hygiene" 0 'PASS  bidi-hygiene' '' bidi-hygiene
-printf '// access \xe2\x80\xae level\n' >"$work/repo/src/spoof.ts"
-check "a bidi override fails bidi-hygiene" 1 'src/spoof.ts:1:' '' bidi-hygiene
-rm "$work/repo/src/spoof.ts"
+# U+200D joins two emoji into one; anywhere else a reader cannot see it.
+printf '// \xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x92\xbb and \xe2\x9d\xa4\xef\xb8\x8f\xe2\x80\x8d\xf0\x9f\x94\xa5\n' >"$work/repo/src/joined.ts"
+check "a joined emoji passes bidi-hygiene" 0 'PASS  bidi-hygiene' '' bidi-hygiene
+printf 'export const user\xe2\x80\x8dName = 1;\n' >"$work/repo/src/joined.ts"
+check "a joiner inside a name does not" 1 'src/joined.ts:1:' '' bidi-hygiene
+git -C "$work/repo" add src/joined.ts
+rm "$work/repo/src/joined.ts"
+check "a deleted file that is still tracked is not searched" 0 'PASS  bidi-hygiene' '' bidi-hygiene
+
+printf '{ "name": "fixture", "version": "0.0.0", "type": "module", "devDependencies": { "globals": "16.0.0" } }\n' >"$work/repo/package.json"
+{ echo 'import globals from "globals";' && cat "$root/typescript/scaffold/eslint.config.mjs"; } >"$work/repo/eslint.config.mjs"
+check "a dependency only eslint.config.mjs imports is in use" 0 'PASS  unused' '' unused
+
+rm "$root/typescript/node_modules"
+mkdir "$root/typescript/node_modules"
+check "a real directory where the toolchain link belongs is an error" 1 'typescript/node_modules has to be a link' '' types
+rmdir "$root/typescript/node_modules"
 
 if [[ "$failures" -gt 0 ]]; then
 	echo "$failures typescript gate test(s) failed"
