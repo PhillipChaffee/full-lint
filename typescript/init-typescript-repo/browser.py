@@ -1,4 +1,8 @@
-"""Install the browser profile in a Rust consumer, preserving its root and history."""
+"""Install the browser profile in a Rust consumer, preserving its root and history.
+
+Runs from a full-lint checkout: templates/ holds only the files that differ from
+the ones a TypeScript repo gets by reference.
+"""
 
 import argparse
 import json
@@ -7,6 +11,8 @@ import re
 import subprocess
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
+TYPESCRIPT = TEMPLATES.parents[1]
+FULL_LINT = TYPESCRIPT.parent
 
 
 def environment_config(lib: str) -> str:
@@ -23,9 +29,11 @@ def install(root: Path, directory: str, name: str) -> None:
     package = root / directory
     if not package.resolve().is_relative_to(root):
         raise ValueError("package directory escapes the worktree")
-    files = {}
-    for filename in ("eslint.config.mjs", "vitest.config.ts", ".prettierignore"):
-        files[package / filename] = (TEMPLATES / filename).read_text()
+    files = {
+        package / source.name: source.read_text()
+        for source in (TYPESCRIPT / "eslint.config.mjs", TYPESCRIPT / ".prettierignore",
+                       TEMPLATES / "vitest.config.ts")
+    }
     manifest = json.loads((TEMPLATES / "package.json").read_text())
     manifest["name"] = name
     manifest["scripts"]["typecheck"] = " && ".join(
@@ -37,7 +45,7 @@ def install(root: Path, directory: str, name: str) -> None:
     lock = json.loads((TEMPLATES / "package-lock.json").read_text())
     lock["name"] = lock["packages"][""]["name"] = name
     files[package / "package-lock.json"] = json.dumps(lock, indent=2) + "\n"
-    files[package / "tsconfig.json"] = (TEMPLATES / "tsconfig.json").read_text().replace(
+    files[package / "tsconfig.json"] = (TYPESCRIPT / "scaffold/tsconfig.json").read_text().replace(
         '["src", "vitest.config.ts"]', '["src", "vitest.config.ts"],\n  "exclude": ["src/window", "src/worker"]'
     )
     for realm, lib in (("window", "DOM"), ("worker", "WebWorker")):
@@ -48,7 +56,7 @@ def install(root: Path, directory: str, name: str) -> None:
     )
     entry_pattern = r"^src/(window|worker)/index\\.ts$"
     files[package / ".dependency-cruiser.cjs"] = (
-        (TEMPLATES / ".dependency-cruiser.cjs").read_text()
+        (TYPESCRIPT / ".dependency-cruiser.cjs").read_text()
         .replace(r"^src/index\\.ts$", entry_pattern)
         .replace(r'pathNot: ["node_modules", "\\.d\\.ts$"],',
                  f'pathNot: [\n          "{entry_pattern}",\n          "node_modules",\n'
@@ -78,10 +86,11 @@ def install(root: Path, directory: str, name: str) -> None:
         "file: coverage/lcov.info", f"file: {directory}/coverage/lcov.info"
     )
     files[package / ".gitignore"] = "node_modules/\ndist/\ncoverage/\n"
-    for shared in (".typos.toml", ".markdownlint-cli2.jsonc", ".gitleaks.toml",
-                   ".jscpd.json", ".yamllint.yaml", "lychee.toml"):
-        if not (root / shared).exists():
-            files[root / shared] = (TEMPLATES / shared).read_text()
+    for shared in (TEMPLATES / ".typos.toml", FULL_LINT / "shared/.markdownlint-cli2.jsonc",
+                   FULL_LINT / ".gitleaks.toml", FULL_LINT / ".jscpd.json",
+                   FULL_LINT / ".yamllint.yaml", FULL_LINT / "lychee.toml"):
+        if not (root / shared.name).exists():
+            files[root / shared.name] = shared.read_text()
     advisory_files = {root / "browser-gates.sh", root / ".github/workflows/browser-typescript.yml"}
     upgrades = set()
     for path, content in files.items():

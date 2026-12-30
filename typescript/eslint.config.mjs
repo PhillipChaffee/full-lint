@@ -12,6 +12,8 @@
 // - typescript-eslint's `stylistic` preset: opinion-heavy consistency rules
 //   that prettier already normalizes; adding it would make two tools argue
 //   about the same byte.
+import { cwd } from "node:process";
+
 import js from "@eslint/js";
 import jsdoc from "eslint-plugin-jsdoc";
 import sonarjs from "eslint-plugin-sonarjs";
@@ -33,7 +35,7 @@ export default defineConfig(
     languageOptions: {
       parserOptions: {
         projectService: true, // Typed linting against the tsconfig in the linted repo (verified shape, typescript-eslint "getting started/typed linting")
-        tsconfigRootDir: process.cwd(), // This file is imported from full-lint's checkout, so its own directory is not the linted repo; ./gates runs from the repo root
+        tsconfigRootDir: cwd(), // The linted repo: eslint runs from its root, while this file can live in full-lint's checkout
       },
     },
   },

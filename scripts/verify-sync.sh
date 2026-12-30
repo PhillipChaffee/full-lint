@@ -41,11 +41,6 @@ lychee.toml			go/init-go-repo/templates/lychee.toml
 .gitleaks.toml			go/init-go-repo/templates/.gitleaks.toml
 .jscpd.json			go/init-go-repo/templates/.jscpd.json
 .yamllint.yaml			go/init-go-repo/templates/.yamllint.yaml
-shared/.markdownlint-cli2.jsonc			typescript/init-typescript-repo/templates/.markdownlint-cli2.jsonc
-lychee.toml			typescript/init-typescript-repo/templates/lychee.toml
-.gitleaks.toml			typescript/init-typescript-repo/templates/.gitleaks.toml
-.jscpd.json			typescript/init-typescript-repo/templates/.jscpd.json
-.yamllint.yaml			typescript/init-typescript-repo/templates/.yamllint.yaml
 python/pyproject.toml			python/init-python-repo/templates/pyproject.toml
 python/effective-lines-gate.sh			python/init-python-repo/templates/effective-lines-gate.sh
 python/vulture-allowlist.py			python/init-python-repo/templates/vulture-allowlist.py
@@ -53,8 +48,6 @@ python/requirements.in			python/init-python-repo/templates/requirements.in
 python/requirements-lock.txt			python/init-python-repo/templates/requirements-lock.txt
 python/osv-scanner.toml			python/init-python-repo/templates/osv-scanner.toml
 python/mutation.yml			python/init-python-repo/templates/mutation.yml
-typescript/.dependency-cruiser.cjs		typescript/init-typescript-repo/templates/.dependency-cruiser.cjs
-typescript/.prettierignore			typescript/init-typescript-repo/templates/.prettierignore
 go/.golangci.yml			go/init-go-repo/templates/.golangci.yml
 go/coverage-gate.sh			go/init-go-repo/templates/coverage-gate.sh
 go/effective-lines-gate.sh			go/init-go-repo/templates/effective-lines-gate.sh
@@ -128,20 +121,11 @@ swift/locked-resolution.py	swift/init-swift-repo/templates/locked-resolution.py
 PAIRINGS
 )
 
-# A TypeScript repo gets these three by reference and the browser profile
-# (typescript/init-typescript-repo/browser.py) copies them from templates/.
-# The copies cannot be byte-identical: eslint.config.mjs may differ in its
-# project root and tsconfig.json in its comments, and package.json must pin
-# every tool the toolchain manifest pins, at the same version.
+# typescript/init-typescript-repo/browser.py writes the browser profile from
+# full-lint's own configs and from the files in templates/ that differ. Its
+# package.json must pin every tool the toolchain manifest pins, at the same
+# version.
 ts_templates=typescript/init-typescript-repo/templates
-if ! diff -q -I '^ *projectService: ' -I '^ *tsconfigRootDir: ' typescript/eslint.config.mjs "$ts_templates/eslint.config.mjs" >/dev/null; then
-	echo "DRIFTED: $ts_templates/eslint.config.mjs has other rules than typescript/eslint.config.mjs"
-	fail=1
-fi
-if ! diff -q -I '^// ' typescript/scaffold/tsconfig.json "$ts_templates/tsconfig.json" >/dev/null; then
-	echo "DRIFTED: $ts_templates/tsconfig.json has other settings than typescript/scaffold/tsconfig.json"
-	fail=1
-fi
 dev_pins() {
 	sed -n '/"devDependencies"/,/}/p' "$1" | grep -oE '"[^"]+": "[0-9][^"]*"' | sort
 }

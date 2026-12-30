@@ -2,9 +2,9 @@
 // is the baseline; every flag beyond it carries its known ownership cost in a
 // comment here, and the trade-offs are told in full in README.md.
 //
-// The typecheck gate also passes every boolean flag below except skipLibCheck
+// `./gates types` also passes every boolean flag below except skipLibCheck
 // on the command line (ts_floor in full-lint's typescript/gates.sh), so a
-// flag turned off here still fails the build. They are written out, not
+// flag turned off here still fails that gate. They are written out, not
 // inherited, so that the editor, the build and vitest read them from this
 // one file with nothing else installed.
 {
