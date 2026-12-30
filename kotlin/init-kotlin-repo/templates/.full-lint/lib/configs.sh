@@ -4,7 +4,7 @@
 # owner's call, not full-lint's), and every such override is reported so it
 # never passes silently. So is every file a tool reads on its own, beside the
 # config it is passed, from any folder of the repo: it can switch a check off
-# just the same.
+# just the same, as can a table for the tool in a manifest.
 # shellcheck shell=bash
 
 config_names=()
@@ -30,7 +30,13 @@ config_beside+=(
 	.shellcheckrc shellcheckrc
 	.editorconfig # shfmt
 	osv-scanner.toml
-	actionlint.yaml actionlint.yml
+	.github/actionlint.yaml .github/actionlint.yml
+)
+
+# Manifests that can hold a tool's settings, as "<file name> <pattern>".
+config_inside=(
+	'Cargo.toml ^\[(workspace|package)\.metadata\.typos[].]'
+	'pyproject.toml ^\[tool\.typos[].]'
 )
 
 cfg() {
@@ -54,7 +60,7 @@ report_override() {
 }
 
 report_overrides() {
-	local file
+	local file inside
 	for file in "${config_names[@]}"; do
 		[[ -f "$file" ]] && report_override "$file" "bundled copy not used"
 	done
@@ -62,4 +68,9 @@ report_overrides() {
 		[[ " ${config_names[*]} " == *" $file "* ]] || report_override "$file" "read beside full-lint's config"
 	done < <(git ls-files -z --cached --others --exclude-standard -- \
 		"${config_beside[@]/#/:(glob)**/}" ':(exclude,glob)**/vendor/**' 2>/dev/null)
+	for inside in "${config_inside[@]}"; do
+		while IFS= read -r -d '' file; do
+			report_override "$file" "holds settings a tool adds to full-lint's config"
+		done < <(git grep --untracked -zlE "${inside#* }" -- ":(glob)**/${inside%% *}" ':(exclude,glob)**/vendor/**' 2>/dev/null)
+	done
 }
