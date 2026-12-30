@@ -97,9 +97,10 @@ run `./browser-gates.sh` and `./gates` at the root to execute both profiles loca
 5. `./gates tools`, then `./gates`. Make every gate pass or fail for a
    known, acceptable reason. An undocumented exported function FAILS the
    build: write the doc, never turn the rule off. A rule the repo truly
-   cannot meet is changed in `eslint.config.mjs` after the `...fullLint`
-   spread, in an entry of its own with `name: "exception: <reason>"`; without
-   that name the `lint-floor` gate fails. A config the repo must differ on (`knip.jsonc`
+   cannot meet, or a folder it cannot lint, is changed or ignored in
+   `eslint.config.mjs` after the `...fullLint` spread, in an entry of its own
+   with `name: "exception: <reason>"`; without that name the `lint-floor`
+   gate fails. A config the repo must differ on (`knip.jsonc`
    for a second entry point, `.typos.toml` for a project word) goes in a repo
    file of that name; `./gates` then reports `override: <file>` on every run.
 6. Prove the coverage gate: comment out one test, run `./gates coverage`,

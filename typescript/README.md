@@ -37,7 +37,7 @@ What the repo keeps, and how the floor holds for each:
 
 | file | what is in it | how the floor holds |
 | --- | --- | --- |
-| `eslint.config.mjs` | `[...fullLint]` plus the repo's ignores and extra rules | the `lint-floor` gate compares the effective rules with this folder's for every linted file; a rule that is off, a warning, or has different options fails unless the config entry that changes it has `name: "exception: <reason>"`, and then CI warns |
+| `eslint.config.mjs` | `[...fullLint]` plus the repo's own rules | the `lint-floor` gate compares the effective rules with this folder's for every file git does not ignore; an ignored file, or a rule that is off, a warning, or has different options, fails unless the config entry that causes it has `name: "exception: <reason>"`, and then CI warns |
 | `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file. A file that checks nothing, as one that only references other projects, fails |
 | `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line |
 | `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |

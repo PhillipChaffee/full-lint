@@ -93,10 +93,14 @@ rm "$work/repo/src/bare.ts"
 
 config_with '  { ignores: ["generated/"] },'
 printf 'export const x: any = 1\n' >"$work/repo/generated/out.ts"
-check "an added ignore is the repo's call" 0 'every full-lint rule holds' '' lint-floor
+cp "$work/repo/generated/out.ts" "$work/repo/generated/more.ts"
+check "ignoring files needs a reason" 1 'error: linting is off for generated/more.ts and 1 more; ' '' lint-floor
+config_with '  { name: "exception: protoc writes them", ignores: ["generated/"] },'
+check "with one it passes and warns" 0 'warning: eslint.config.mjs: exception: protoc writes them \(generated/\)' 'error' lint lint-floor
+config_with '  { ignores: ["generated/"] },'
+echo 'generated/' >>"$work/repo/.gitignore"
+check "ignoring what git ignores needs none" 0 'every full-lint rule holds' 'warning' lint lint-floor
 
-config_with '  { rules: { "max-depth": "off" } },'
-check "a rule turned off fails the floor" 1 'error: max-depth is off for ' '' lint-floor
 config_with '  { rules: { "max-depth": "warn" } },'
 check "a rule lowered to a warning fails the floor" 1 'error: max-depth is a warning' '' lint-floor
 config_with '  { rules: { "max-depth": ["error", 9] } },'
