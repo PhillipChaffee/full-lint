@@ -19,8 +19,9 @@ lang_init_check() {
 	fi
 }
 
-lang_check_members() {
-	python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py" --inheritance-only
+lang_drift_check() {
+	python3 "$FULL_LINT_ROOT/rust/lint-table.py" &&
+		python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py" --inheritance-only
 }
 
 prepare_gates() {

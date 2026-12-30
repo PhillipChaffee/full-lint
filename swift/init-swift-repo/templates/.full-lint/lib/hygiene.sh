@@ -38,11 +38,14 @@ shell_files() {
 	} | sort -u
 }
 
+# GitHub runs a workflow with either extension. Expanded unquoted.
+WORKFLOW_GLOBS='.github/workflows/*.yml .github/workflows/*.yaml'
+
 # A repo can be GitHub-only, GitLab-only, or both; with nothing to lint the
 # gate passes and says so instead of failing on an empty glob.
 workflow_yaml_lint() {
 	local files=() f
-	for f in .github/workflows/*.yml .github/workflows/*.yaml .gitlab-ci.yml; do
+	for f in $WORKFLOW_GLOBS .gitlab-ci.yml; do
 		[[ -f "$f" ]] && files+=("$f")
 	done
 	if [[ ${#files[@]} -eq 0 ]]; then
@@ -54,7 +57,7 @@ workflow_yaml_lint() {
 
 workflow_lint() {
 	local files=() f
-	for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+	for f in $WORKFLOW_GLOBS; do
 		[[ -f "$f" ]] && files+=("$f")
 	done
 	if [[ ${#files[@]} -eq 0 ]]; then

@@ -28,7 +28,7 @@ config_beside+=(
 	.lycheeignore .ignore
 	.gitleaksignore
 	.shellcheckrc shellcheckrc
-	.editorconfig # shfmt; prettier in TypeScript
+	.editorconfig # shfmt
 	osv-scanner.toml
 	actionlint.yaml actionlint.yml
 )
@@ -50,9 +50,7 @@ cfg() {
 
 report_override() {
 	echo "override: $1 ($2)"
-	if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-		echo "::warning file=$1::override: $1 ($2)"
-	fi
+	annotate "$1" "override: $1 ($2)"
 }
 
 report_overrides() {
@@ -64,5 +62,4 @@ report_overrides() {
 		[[ " ${config_names[*]} " == *" $file "* ]] || report_override "$file" "read beside full-lint's config"
 	done < <(git ls-files -z --cached --others --exclude-standard -- \
 		"${config_beside[@]/#/:(glob)**/}" ':(exclude,glob)**/vendor/**' 2>/dev/null)
-	if declare -F lang_overrides >/dev/null; then lang_overrides; fi
 }

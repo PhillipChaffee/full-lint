@@ -200,9 +200,7 @@ drift_check_file() {
 			;;
 		W)
 			echo "warning: $file:$line: $msg"
-			if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-				echo "::warning file=$file,line=$line::$msg"
-			fi
+			annotate "$file,line=$line" "$msg"
 			;;
 		esac
 	done < <(drift_records "$mode" "$canon" "$file")
@@ -265,12 +263,8 @@ drift_sync_file() {
 
 # Pins in the consumer's CI files, one "<lang> <sha>" per distinct pin.
 consumer_pins() {
-	local files=() f
-	for f in .github/workflows/*.yml .github/workflows/*.yaml .gitlab-ci.yml; do
-		[[ -f "$f" ]] && files+=("$f")
-	done
-	[[ ${#files[@]} -gt 0 ]] || return 0
-	grep -ohE 'PhillipChaffee/full-lint/\.github/workflows/[a-z]+(-mutation)?\.yml@[0-9a-f]{40}|raw\.githubusercontent\.com/PhillipChaffee/full-lint/[0-9a-f]{40}/gitlab/[a-z]+\.yml' "${files[@]}" |
+	# shellcheck disable=SC2086 # globs
+	grep -ohsE 'PhillipChaffee/full-lint/\.github/workflows/[a-z]+(-mutation)?\.yml@[0-9a-f]{40}|raw\.githubusercontent\.com/PhillipChaffee/full-lint/[0-9a-f]{40}/gitlab/[a-z]+\.yml' $WORKFLOW_GLOBS .gitlab-ci.yml |
 		sed -E 's#.*/workflows/([a-z]+)(-mutation)?\.yml@([0-9a-f]{40})#\1 \3#; s#.*/full-lint/([0-9a-f]{40})/gitlab/([a-z]+)\.yml#\2 \1#' |
 		sort -u || true
 }
@@ -304,8 +298,8 @@ drift_check() {
 	for i in "${!managed_files[@]}"; do
 		drift_check_file "${managed_modes[$i]}" "${managed_files[$i]}" "${managed_canon[$i]}" || rc=1
 	done
-	if [[ "$rc" -eq 0 ]] && declare -F lang_check_members >/dev/null; then
-		lang_check_members || rc=1
+	if [[ "$rc" -eq 0 ]] && declare -F lang_drift_check >/dev/null; then
+		lang_drift_check || rc=1
 	fi
 	pin_check || rc=1
 	stub_check || rc=1
