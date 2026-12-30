@@ -21,8 +21,8 @@ coverage 7.16.0, deptry 0.25.1, vulture 2.16, import-linter 2.15, mutmut
   makes the same shape of choice with pedantic + nursery. The cost is paid in
   public: a new stable noisy rule appears at the next pin bump and either
   gets fixed or gets a reasoned ignore.
-- Two ignore groups, every entry one reason (the config carries them inline;
-  summarized here):
+- The ignore groups, every entry with its reason (the config carries them
+  inline; summarized here):
   - **Formatter-owned byte choices** (W191, E111, E114, E117, D206, D300,
     Q000–Q004, COM812, COM819, ISC002): enabling any of these makes
     `ruff format` warn per its own "Conflicting lint rules" list — they
@@ -45,6 +45,11 @@ coverage 7.16.0, deptry 0.25.1, vulture 2.16, import-linter 2.15, mutmut
     ignores `ruff check` passes it while complexipy scores it 13 — under
     the 15 cap, because a flat sibling chain is exactly what cognitive
     complexity prices cheaply.
+  - **A rewrite that hides a failure** (RUF015): the rule demands
+    `next(iter(rows))` for `list(rows)[0]`. On an empty list the rewrite
+    raises StopIteration where the original raises IndexError, and inside
+    `map()` a StopIteration ends the loop with no error, so every later row
+    is lost.
   - **TODO policy** — the uniform house one, with FIX002 back ON: a TODO
     marker fails the build, matching every other stack (TypeScript fails
     any todo/fixme comment through no-warning-comments, go fails any
@@ -56,6 +61,19 @@ coverage 7.16.0, deptry 0.25.1, vulture 2.16, import-linter 2.15, mutmut
   test names replace docstrings (D1), pytest asserts with `assert` (S101),
   literals and fake credentials are the point of a test (PLR2004,
   S105–S108); everything else runs strict in tests too.
+- `[tool.ruff.lint.flake8-type-checking] runtime-evaluated-base-classes =
+  ["pydantic.BaseModel"]`: TC001, TC002, and TC003 ask for an import used
+  only in annotations to move under `TYPE_CHECKING`. pydantic reads
+  annotations at runtime, so with `from __future__ import annotations` the
+  move passes ruff and mypy and the model fails on first use. The setting
+  keeps those imports where they are for any class that inherits from
+  `BaseModel` in the same file.
+  - LIMIT: ruff resolves base classes inside one file. A model that inherits
+    from a shared base in another module still gets TC003, and following it
+    breaks the model. Add the shared base by its dotted path:
+    `["pydantic.BaseModel", "your_package.base.House"]`. A library base that
+    wraps `BaseModel`, such as `pydantic_settings.BaseSettings`, needs its
+    own entry for the same reason.
 - E501 stays ON at `line-length = 100`: the formatter only makes a
   best-effort wrap (formatter docs), so E501 is what flags long strings and
   comments it cannot wrap.
@@ -71,6 +89,30 @@ because FIX002 bans the marker itself:
 your_package/core.py:15:3: TD003 Missing issue link for this TODO
 your_package/core.py:15:3: FIX002 Line contains TODO, consider resolving the issue
 ```
+
+THE GATE IS TESTED (RUF015): `list(row)[0]` passes `ruff check .` here and
+fails it without the ignore. Over the rows `[[1], [], [3]]` the two forms
+behave like this:
+
+```text
+(no ignore)      your_package/heads.py:6:12: RUF015 Prefer `next(iter(row))` over single element slice
+next(iter(row)): [1]
+list(row)[0]:    IndexError: list index out of range
+```
+
+THE GATE IS TESTED (pydantic imports): a model with an `at: datetime` field
+passes `ruff check .` as written. Without the setting ruff demands the move,
+and the moved import breaks the model while ruff and mypy both pass:
+
+```text
+(no setting)     your_package/models.py:5:22: TC003 Move standard library import `datetime.datetime` into a type-checking block
+(after the move) All checks passed!
+                 Success: no issues found in 1 source file
+                 pydantic.errors.PydanticUserError: `Event` is not fully defined; you should define `datetime`, then call `Event.model_rebuild()`.
+```
+
+The same model on `your_package.base.House` gets the TC003 line above with
+the shipped config, and passes once `"your_package.base.House"` is listed.
 
 ### Documentation — ruff D (google)
 
@@ -107,6 +149,36 @@ Beyond strict:
 - `python_version = "3.12"` — the default is the running interpreter; pinned
   to the requires-python floor so the type scale does not drift between dev
   machines.
+- `enable_error_code` turns on five checks that mypy ships off and strict
+  leaves off:
+  - `deprecated`: calling something marked with PEP 702 `@deprecated`.
+  - `exhaustive-match`: a `match` that misses an enum member. It also asks
+    for a `case _` on an open type such as `str`; `case _: pass` is how the
+    code says that doing nothing is meant.
+  - `possibly-undefined`: a name bound on only one branch, then used.
+  - `truthy-bool`: `if check(user):` where `check` is async. The coroutine
+    is always true, so the check always passes.
+  - `truthy-iterable`: `if items:` on an `Iterable`. A generator is always
+    true, even an empty one.
+
+  Measured on httpx, starlette, anyio, and fastapi (57,000 lines):
+  `deprecated` 14 reports, `possibly-undefined` 8, the other three 0.
+
+THE GATE IS TESTED: a module with one seeded mistake per code passes
+`ruff check .` and passes `mypy .` without the setting. With it, all five
+fail (exit 1), and the module passes again once each is fixed. A misspelled
+code fails too, so a typo cannot leave a check off:
+
+```text
+your_package/orders.py:23: error: "your_package.orders.allowed" returns "Coroutine[Any, Any, bool]" which does not implement __bool__ or __len__ so it could always be true in boolean context  [truthy-bool]
+your_package/orders.py:32: error: Name "cut" may be undefined  [possibly-undefined]
+your_package/orders.py:38: error: Match statement has unhandled case for values of type "Literal[State.REFUNDED]"  [exhaustive-match]
+your_package/orders.py:46: error: "rows" has type "Iterable[int]" which can always be true in boolean context. Consider using "Collection[int]" instead.  [truthy-iterable]
+your_package/orders.py:59: error: function your_package.orders.total is deprecated: use total_cents  [deprecated]
+Found 5 errors in 1 file (checked 6 source files)
+
+(misspelled code) mypy: error: Invalid error code(s): exhaustive-matches
+```
 
 Known-flaky beyond-strict flags, documented here instead of enabled:
 
@@ -260,7 +332,84 @@ the coverage total is what fails:
 ```
 
 The `-ra` in addopts reports every outcome except passed (pytest `--help`),
-so skips and xpasses stay visible.
+so skips and xfails stay visible.
+
+### Tests: strict mode, warnings as errors
+
+Two settings in `[tool.pytest.ini_options]` fail the tests that pass by
+mistake. They ride in the same `pytest` command as the coverage gate.
+
+- `filterwarnings = ["error"]`: a warning fails the test. By default pytest
+  passes a test that drops a coroutine without awaiting it, that starts a
+  thread which raises, or that leaves a file open. The first two leave a
+  warning under a green run, the third leaves nothing. (mypy already rejects
+  a bare un-awaited call as `unused-coroutine`; this catches the coroutine
+  that was stored, passed on, or compared.)
+- `strict = true`: pytest 9's strict mode, which turns on four options.
+  - `strict_xfail`: an xfail test that passes fails the run, so a fixed bug
+    cannot keep its xfail.
+  - `strict_markers`: a marker missing from the `markers` setting is an
+    error, so a misspelled marker fails instead of doing nothing.
+  - `strict_config`: an unknown key in the table is an error.
+  - `strict_parametrization_ids`: two cases with the same id are an error
+    instead of getting a number appended.
+
+  An option set on its own in the table wins over `strict`. The pytest
+  reference advises `strict` only for a pinned pytest, because a later
+  release may add options to it. `requirements-lock.txt` pins pytest, so a
+  new option arrives with a pin bump.
+
+THE GATE IS TESTED: four seeded tests pass without these settings, with ruff
+and mypy green too (`9 passed, 1 xpassed, 2 warnings`, exit 0; the unclosed
+file is in neither warning). With the settings each one fails (exit 1), and
+the fixed versions pass:
+
+```text
+FAILED tests/test_mistakes.py::test_save_takes_a_reading - pytest.PytestUnraisableExceptionWarning: Exception ignored in: <coroutine object save at 0x7fedaa594100>
+FAILED tests/test_mistakes.py::test_report_is_written - pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO name='/tmp/pytest-of-root/pytest-13/test_repor...
+FAILED tests/test_mistakes.py::test_worker_reads_the_scale - pytest.PytestUnhandledThreadExceptionWarning: Exception in thread Thread-1 (<lambda>)
+FAILED tests/test_mistakes.py::test_percent_caps_the_reading - [XPASS(strict)] percent used to return the raw reading
+4 failed, 6 passed
+```
+
+The other three strict options, each on its own seed:
+
+```text
+'slow' not found in `markers` configuration option                              (exit 2)
+Duplicate parametrization IDs detected, but strict_parametrization_ids is set.  (exit 2)
+ERROR: Unknown config option: filter_warnings                                   (exit 4)
+```
+
+To exempt one dependency's warning, add a line below `"error"` with its
+reason. The last matching entry wins, so a line above `"error"` does nothing.
+
+```toml
+filterwarnings = [
+    "error",
+    # fakedep 2 deprecates load() and only fakedep 3 has the replacement
+    'ignore:load\(\) is going away:DeprecationWarning:fakedep',
+]
+```
+
+The fields are action, message, category, and module. Message and module are
+regular expressions matched from the start of the text. A colon ends a
+field, so write `.` for a colon inside the message. The module is the one
+Python attributes the warning to, which is the caller when the dependency
+warns with `stacklevel=2`. The module field does not match then: leave it
+off and match on the message.
+
+THE GATE IS TESTED: a fake dependency that emits the warning fails, the line
+above passes it, and the same warning raised by the project's own code still
+fails:
+
+```text
+(no exemption)           FAILED tests/test_dep.py::test_dep - DeprecationWarning: load() is going away...
+(exempt)                 7 passed
+(exempt, own code)       FAILED tests/test_own.py::test_own - DeprecationWarning: load() is going away...
+(line above "error")     FAILED tests/test_dep.py::test_dep - DeprecationWarning: load_attributed() is...
+(stacklevel=2, module)   FAILED tests/test_dep.py::test_dep - DeprecationWarning: load_attributed() is...
+(stacklevel=2, message)  7 passed
+```
 
 ### Hygiene — spell check (typos)
 
@@ -577,6 +726,21 @@ step exits 1:
 mutation score 78% (killed 15/19, floor 85)
 ```
 
+The `strict` and `filterwarnings` settings from the tests section apply here
+too, because mutmut copies `pyproject.toml` into `mutants/` and the override
+clears only `addopts`. They need no override of their own. A 28-mutant
+fixture gets the same verdict on every mutant with and without them. mutmut's
+rewritten source raises no compile warning that would fail as an error: 0 in
+45,220 mutants generated from 314 files of installed packages. A test that
+warns stops `mutmut run` before any mutant is tested (exit 1):
+
+```text
+(with and without)    mutation score 89% (killed 25/28, floor 85)
+(untested function)   mutation score 78% (killed 25/32, floor 85)
+(a test that warns)   FAILED tests/test_pricing.py::test_forgets_await - pytest.PytestUnraisableExc...
+                      failed to collect stats. runner returned 1
+```
+
 ### Formatter
 
 `ruff format --check .`. The formatter and the lint ignore list are
@@ -600,7 +764,7 @@ pip install "ruff==0.16.6" "mypy==2.3.1" "complexipy==8.0.1" "pytest==9.1.1" "py
 ruff check .           # lint + docstring gate
 ruff format --check .  # format gate
 mypy .                 # type gate
-pytest                 # tests + the coverage gate (fail_under = 95, branch = true)
+pytest                 # tests, warnings as errors, and the coverage gate (fail_under = 95, branch = true)
 complexipy .           # cognitive-complexity gate (max 15, from pyproject.toml)
 ./effective-lines-gate.sh  # file-length gate (max 1000 effective lines)
 deptry .               # unused-dependency gate
@@ -634,6 +798,10 @@ the documented decision, not a miss.
   cases, but RUF100, DTZ, ANN coverage requirements remain. If a repo's
   tests need more relief, it goes in the same `per-file-ignores` table with
   a reason — never as a global ignore.
+- `filterwarnings = ["error"]` lets a dependency bump turn the tests red: a
+  new deprecation fails until the caller moves or the config carries a
+  reasoned exemption for it. That is the point of the setting, and the
+  exemption is one line.
 - `preview = false` is the deliberate refusal of ruff's nursery: preview
   churns both the rule set and the formatter style within the same pin, and
   the baseline prefers a stable surface that only moves when the pin moves.

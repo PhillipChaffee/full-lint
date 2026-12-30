@@ -49,6 +49,8 @@ ignore = [
     "C901",         # cyclomatic complexity (McCabe); superseded by complexipy's cognitive score
     "PLR0911",      # too-many-returns is an unweighted cyclomatic-family counter
     "PLR0912",      # too-many-branches is unweighted and nesting-blind where cognitive complexity is not
+    # --- a rewrite that hides a failure
+    "RUF015",       # demands `next(iter(rows))` for `list(rows)[0]`; on an empty list that raises StopIteration, not IndexError, and inside `map()` a StopIteration ends the loop with no error
     # --- the uniform TODO policy: FIX002 stays ON, a TODO marker fails the
     # build. This matches the house rule in every other stack: TypeScript
     # fails any todo/fixme comment (no-warning-comments), go fails any
@@ -67,6 +69,18 @@ ignore = [
 # settings table). D417 stays enabled: a documented parameter needs a
 # description.
 convention = "google"
+
+[tool.ruff.lint.flake8-type-checking]
+# TC001-TC003 ask for an import used only in annotations to move under
+# TYPE_CHECKING. pydantic reads annotations at runtime. With `from __future__
+# import annotations` the moved import passes ruff and mypy, and the model
+# raises PydanticUserError ("`Event` is not fully defined") on first use. A
+# class that inherits from a base listed here keeps its imports at runtime.
+#
+# ruff resolves base classes inside one file only. A model that inherits
+# from a shared base in another module is not covered until that base is
+# listed too, by its dotted path: "your_package.base.House".
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests earn a narrower bar; the shipped-code rules above stay in force for
@@ -114,6 +128,17 @@ warn_unreachable = true
 python_version = "3.12"
 # Default is the running interpreter's version; pinned to the
 # requires-python floor so the type scale does not drift with each dev's env.
+#
+# Optional error codes: mypy ships them off and strict does not turn them on.
+# A misspelled code fails the run ("Invalid error code(s)"), so a typo cannot
+# leave a check off.
+enable_error_code = [
+    "deprecated",           # calling something marked with PEP 702 `@deprecated`: the removal is announced, the caller has not moved
+    "exhaustive-match",     # a `match` that misses an enum member falls through and does nothing; `case _: pass` says so on purpose
+    "possibly-undefined",   # a name bound on only one branch; using it after the other raises UnboundLocalError
+    "truthy-bool",          # `if check(user):` where check is async tests the coroutine, which is always true
+    "truthy-iterable",      # `if items:` on an Iterable is always true for a generator, even an empty one
+]
 
 [tool.pytest.ini_options]
 # The pytest-cov documented idiom (config docs): --cov=<package> measures
@@ -127,6 +152,27 @@ testpaths = [
 ]
 pythonpath = [
     ".",        # pytest does not put the repo root on sys.path itself; the package sits there
+]
+strict = true
+# pytest 9's strict mode. It turns on four options (pytest reference,
+# `strict`): strict_xfail (an xfail test that passes fails the run, so a
+# fixed bug cannot keep its xfail), strict_markers (a misspelled marker is an
+# error), strict_config (an unknown key in this table is an error), and
+# strict_parametrization_ids (two cases with the same id are an error).
+# pytest may add options to strict in a later release; the pin in
+# requirements-lock.txt decides when they arrive.
+filterwarnings = [
+    "error",    # a warning fails the test
+    # By default a test passes when it drops a coroutine without awaiting it,
+    # when a thread it started raises, and when it leaves a file open. The
+    # first two leave a warning under a green run, the third leaves nothing.
+    #
+    # To exempt one dependency's warning, add a line below "error" with its
+    # reason. The last matching entry wins:
+    #   'ignore:<message regex>:<Category>:<module regex>',
+    # The module is the one the warning is attributed to. A dependency that
+    # warns with stacklevel=2 attributes it to its caller, so leave the
+    # module off and match on the message.
 ]
 
 [tool.coverage.run]

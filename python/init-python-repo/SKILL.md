@@ -3,13 +3,14 @@ name: init-python-repo
 description: >-
   Initializes a new Python repository with the strictest workable enforcement
   stack: ruff with ALL-minus-documented-ignores plus Google-convention docstring
-  enforcement (D), mypy --strict with warn_unreachable beyond it, ruff format,
-  complexipy as the cognitive-complexity gate at 15, an effective-lines-gate.sh
-  file-length gate that fails above 1000 effective lines, and pytest-cov with
-  branch coverage gated at >=95% by fail_under. Use when the user asks to
-  initialize, bootstrap, or set up a new Python project or repository with
-  strict linting, docstring requirements, type checking, complexity and
-  file-length limits, and a code-coverage gate.
+  enforcement (D), mypy --strict with warn_unreachable and five optional error
+  codes beyond it, ruff format, complexipy as the cognitive-complexity gate at
+  15, an effective-lines-gate.sh file-length gate that fails above 1000
+  effective lines, pytest in strict mode with warnings as errors, and
+  pytest-cov with branch coverage gated at >=95% by fail_under. Use when the
+  user asks to initialize, bootstrap, or set up a new Python project or
+  repository with strict linting, docstring requirements, type checking,
+  complexity and file-length limits, and a code-coverage gate.
 ---
 
 # Initialize a strict Python repository
@@ -17,10 +18,11 @@ description: >-
 Sets up a brand-new Python repository so that `ruff check .` fails on any
 lint or docstring violation (including every undocumented module, class,
 method, function, or package), `mypy .` runs `--strict` plus
-`warn_unreachable`, `ruff format --check .` is clean, `complexipy .` fails
-on any function above cognitive complexity 15, `./effective-lines-gate.sh`
-fails on any file above 1000 effective lines, and `pytest` fails the
-build when branch coverage drops under 95%. Read this repo's
+`warn_unreachable` and five optional error codes, `ruff format --check .` is
+clean, `complexipy .` fails on any function above cognitive complexity 15,
+`./effective-lines-gate.sh` fails on any file above 1000 effective lines,
+and `pytest` fails the build on any warning, on an xfail test that passes,
+or when branch coverage drops under 95%. Read this repo's
 `python/README.md` for the reasoning behind every piece; the steps below
 assume that reasoning and only record the work.
 
