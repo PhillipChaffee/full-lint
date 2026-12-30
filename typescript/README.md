@@ -74,6 +74,20 @@ node 24.3.0 at the patch level — npm only warns (EBADENGINE), no gate runs
   assertions out of conditionals where the runner never reaches them.
   Proven: a seeded assertion-less test and a 4-level describe both fail
   with the rule name.
+- `@typescript-eslint/switch-exhaustiveness-check`, which `strictTypeChecked`
+  leaves out: a switch over a union or enum names every member or has a
+  `default`.
+  tsc already objects when such a switch has to return a value; when it only
+  acts, a member added later falls through in silence.
+  `considerDefaultExhaustiveForUnions: true` accepts a `default` as the
+  answer for the rest, the same bar as mypy's `exhaustive-match` and a Rust
+  `_` arm. The cost of that option: a switch with a `default` stays quiet
+  when a member is added, so leave the `default` out where every member
+  needs its own decision. An `if`/`else if` chain is outside the rule.
+- `no-console`, allowing `warn` and `error`: a leftover `console.log` fails,
+  the signal rust gets from clippy's `print_stdout`. The two allowed methods
+  go to stderr and report a problem, and most libraries have no other
+  channel. Command-line tools need the exemption below.
 - Stale suppressions fail the build: `linterOptions.reportUnusedDisableDirectives`
   is escalated from eslint's warn default to `error`, so an
   `eslint-disable` whose rule no longer fires is a build failure, not a
@@ -83,6 +97,54 @@ node 24.3.0 at the patch level — npm only warns (EBADENGINE), no gate runs
   in this stack; typescript-eslint's `stylistic` preset is opinion-heavy
   consistency rules prettier already normalizes — enabling it makes two
   tools argue about the same byte.
+  `@typescript-eslint/no-unsafe-type-assertion` reports every cast that
+  narrows a type, and the measurement below shows it does not earn its
+  place: 6.9 reports per 1,000 lines. In a sample of 24, most were branded
+  types, casts right after a check, and DOM or syntax-tree narrowing.
+
+Three candidate rules were measured before two of them went in. Reports on
+shipped code (tests excluded, project types resolved, inline disables
+ignored) with the versions pinned here:
+
+| repository (commit) | lines | unsafe type assertion | switch, as configured | `console`, any method | `console`, as configured |
+| --- | --- | --- | --- | --- | --- |
+| hono (e5918fd) | 25,640 | 404 | 0 | 23 | 7 |
+| got (4167819) | 12,759 | 121 | 0 | 1 | 0 |
+| changesets (808bb6e) | 9,610 | 22 | 1 | 12 | 5 |
+| nitro (f247103) | 42,239 | 349 | 3 | 41 | 12 |
+| vue (c1031d1) | 59,589 | 644 | 15 | 26 | 5 |
+| excalidraw (65d0ecd) | 170,309 | 681 | 7 | 228 | 11 |
+| per 1,000 lines | | 6.94 | 0.08 | 1.03 | 0.12 |
+
+Each of the 26 switch reports is a union with an unhandled member and no
+`default`.
+
+A command-line tool prints for a living. Exempt its entry files, and only
+those, in a block at the end of `eslint.config.mjs` with the reason beside
+it, so the rest of the package keeps the rule:
+
+```js
+  {
+    files: ["src/cli.ts"], // The command's output is its product; every other file keeps the rule
+    rules: { "no-console": "off" },
+  },
+```
+
+THE GATE IS TESTED, both sides, on a fresh project from the templates with
+`@types/node` added (without it `console` has no type and tsc rejects it
+first). `tsc --noEmit` accepts the first seed, and the config before these
+two rules accepts both. `npm run lint` now fails:
+
+```text
+10:11  error  Switch is not exhaustive. Cases not matched: "failed"  @typescript-eslint/switch-exhaustiveness-check
+9:3    error  Unexpected console statement. Only these console methods are allowed: warn, error  no-console
+exit code: 1
+```
+
+Naming the missing member passes, and so does a `default`. Removing the
+`console.log` passes, and so does `console.warn` or `console.error`. With
+the exemption above, `src/cli.ts` prints and a `console.log` in any other
+file still fails.
 
 Warnings do not exist in this folder: everything enabled is reported at
 `error`, so `eslint .` is a gate, not a suggestion box.
@@ -577,5 +639,7 @@ this. Install: `scripts/install-skills.sh` (or copy the folder to
   README (pinned 64.3.8 verified in node_modules).
 - vitest coverage keys (`thresholds.*`, `perFile` default false, provider
   v8): vitest.dev Config → coverage.
+- `switch-exhaustiveness-check` options: typescript-eslint.io, Rules.
+  `no-console` and its `allow` option: eslint.org Rules Reference.
 - `spaced-comment` deprecation and comment-rule semantics: eslint.org
   Rules Reference (v10-era docs, installed 10.10.0).

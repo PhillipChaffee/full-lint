@@ -12,6 +12,9 @@
 // - typescript-eslint's `stylistic` preset: opinion-heavy consistency rules
 //   that prettier already normalizes; adding it would make two tools argue
 //   about the same byte.
+// - `@typescript-eslint/no-unsafe-type-assertion`: 6.9 reports per 1,000 lines
+//   on six real codebases, and few of the ones read were bugs. README.md has
+//   the counts.
 import js from "@eslint/js";
 import jsdoc from "eslint-plugin-jsdoc";
 import sonarjs from "eslint-plugin-sonarjs";
@@ -35,6 +38,18 @@ export default defineConfig(
         projectService: true, // Typed linting against the tsconfig in this repo (verified shape, typescript-eslint "getting started/typed linting")
         tsconfigRootDir: import.meta.dirname,
       },
+    },
+    rules: {
+      // A switch over a union or enum names every member or has a `default`.
+      // Without this, a member added later falls through in silence: tsc only
+      // objects when the switch has to return a value. The preset leaves the
+      // rule out. The option accepts a `default` as the answer for the rest,
+      // the same bar as mypy's exhaustive-match and a Rust `_` arm; without it
+      // the rule also rejects a switch that handles two members on purpose.
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: true },
+      ],
     },
   },
   {
@@ -190,6 +205,20 @@ export default defineConfig(
       // with more is an object-taking function; 4th and 5th parameters hide
       // a context object that should be named.
       "max-params": ["error", { max: 3 }],
+    },
+  },
+  {
+    // Leftover debug output, the signal python gets from ruff's T201 and rust
+    // from clippy's print_stdout. `warn` and `error` stay legal: they go to
+    // stderr and report a problem, and most libraries have no other channel.
+    // The tool config files sit outside, as they do for the metric caps.
+    //
+    // A command-line tool prints for a living. Turn the rule off for its entry
+    // files only, in a block after this one, with the reason beside it.
+    // README.md shows the block.
+    files: ["**/*.{js,cjs,jsx,ts,cts,mts,tsx}"],
+    rules: {
+      "no-console": ["error", { allow: ["warn", "error"] }],
     },
   },
   {
