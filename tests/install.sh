@@ -147,16 +147,21 @@ run_install "a package.json repo is set up as TypeScript" 0 'init: wrote eslint.
 expect "the workflow calls the TypeScript gates" grep -q "workflows/typescript.yml@$a\$" .github/workflows/full-lint.yml
 expect "no mutation workflow without a mutation gate" test ! -e .github/workflows/full-lint-mutation.yml
 expect "tsconfig.json is scaffolded" grep -q '"strict": true' tsconfig.json
-expect "git ignores what npm and vitest write" test "$(cat "$work/repo/.gitignore")" = $'node_modules/\ncoverage/'
+expect "git ignores what npm and vitest write" test "$(cat "$work/repo/.gitignore")" = $'node_modules/\n/coverage/'
+mkdir -p "$work/repo/src/coverage"
+: >"$work/repo/src/coverage/plan.ts"
+expect "but not a source folder named coverage" test "$(git -C "$work/repo" ls-files --others --exclude-standard src)" = src/coverage/plan.ts
+rm -r "$work/repo/src"
 expect "an existing config is kept" test "$(cat "$work/repo/vitest.config.ts")" = "// mine"
 rm "$work/repo/vitest.config.ts" "$work/repo/eslint.config.mjs"
 : >"$work/repo/vite.config.ts"
 : >"$work/repo/eslint.config.js"
 : >"$work/repo/.eslintrc.json"
 printf 'node_modules' >"$work/repo/.gitignore"
+ln -s /nonexistent "$work/repo/node_modules"
 run_install "configs by another name are kept" 0 'init: kept vite.config.ts' --ref "$a"
 expect "a config ESLint stopped reading is named" grep -q 'ESLint no longer reads .eslintrc.json' <<<"$out"
-expect "a .gitignore with no last newline keeps its last line" test "$(cat "$work/repo/.gitignore")" = $'node_modules\ncoverage/'
+expect "a .gitignore with no last newline keeps its last line" test "$(cat "$work/repo/.gitignore")" = $'node_modules\n/coverage/'
 expect "with no second vitest config beside them" test ! -e vitest.config.ts
 expect "and no second eslint config" test ! -e eslint.config.mjs
 expect "the next step names the test runner" grep -q 'npm install --save-dev --save-exact vitest' <<<"$out"

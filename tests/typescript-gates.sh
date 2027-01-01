@@ -51,11 +51,11 @@ for file in .prettierrc .prettierignore lockfile-lint.config.mjs; do
 	check "$file is reported" 0 "^override: $file \(read beside full-lint's config\)\$" '' list
 	rm "$work/repo/$file"
 done
-for settings in '"lockfile-lint": {}' '"prettier": { "requirePragma": true }' '"prettier": "@acme/prettier-config"'; do
+for settings in '"lockfile-lint": {}' '"prettier": { "requirePragma": true }' '"prettier": "prettier-config-acme"'; do
 	printf '{\n  %s\n}\n' "$settings" >"$work/repo/package.json"
 	check "so is $settings in package.json" 0 '^override: package.json \(holds settings' '' list
 done
-printf '{\n  "devDependencies": { "lockfile-lint": "5.0.1", "prettier": "^3.6.0" }\n}\n' >"$work/repo/package.json"
+printf '{\n  "scripts": {\n    "prettier": "./format.sh"\n  },\n  "devDependencies": {\n    "lockfile-lint": "5.0.1",\n    "prettier": "^3.6.0"\n  }\n}\n' >"$work/repo/package.json"
 check "a dependency on either tool is not" 0 'lockfile' '^override' list
 rm "$work/repo/package.json"
 check "a code gate without the toolchain says how to install it" 1 'toolchain is not installed; run ./gates tools' '' types

@@ -65,7 +65,7 @@ That is the whole setup. CI runs the same `./gates` you run locally.
 | `rust-toolchain.toml` (Rust) | the pinned Rust version |
 | `eslint.config.mjs` (TypeScript) | three lines that extend full-lint's rules |
 | `tsconfig.json`, `vitest.config.ts` (TypeScript) | starting points, written only when missing |
-| `.gitignore` (TypeScript) | gains `node_modules/` and `coverage/` when it lacks them |
+| `.gitignore` (TypeScript) | gains `node_modules/` and `/coverage/` when it lacks them |
 
 A TypeScript repo keeps `vitest` and `typescript` in its own
 `package.json`. ESLint, its plugins, prettier, knip and the rest are

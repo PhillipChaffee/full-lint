@@ -68,21 +68,25 @@ ts_scaffold() {
 	echo "init: wrote $file"
 }
 
-# ts_ignore <folder>: has git ignore what npm or vitest writes there. Every
-# gate goes by .gitignore, so a committed report would fail several.
+# ts_ignore <line>: has git ignore a folder npm or vitest writes. Every gate
+# goes by .gitignore, so a committed report would fail several.
 ts_ignore() {
+	local rc=0
 	# The developer's own global ignores do not reach CI.
-	git -c core.excludesFile=/dev/null check-ignore -q "$1/x" && return
+	git -c core.excludesFile=/dev/null check-ignore -q "${1#/}x" 2>/dev/null || rc=$?
+	# 1 is "not ignored". git refuses to look behind a link, which is the
+	# owner's own arrangement.
+	[[ "$rc" -eq 1 ]] || return 0
 	if [[ -s .gitignore && -n "$(tail -c 1 .gitignore)" ]]; then echo >>.gitignore; fi
-	echo "$1/" >>.gitignore
-	echo "init: added $1/ to .gitignore"
+	echo "$1" >>.gitignore
+	echo "init: added $1 to .gitignore"
 }
 
 # The three files a TypeScript repo needs of its own.
 lang_init() {
 	local old
-	ts_ignore node_modules
-	ts_ignore coverage
+	ts_ignore node_modules/
+	ts_ignore /coverage/ # only vitest's: a source folder can have the name too
 	ts_scaffold tsconfig.json tsconfig.json
 	ts_scaffold eslint.config.mjs eslint.config.*
 	ts_scaffold vitest.config.ts vitest.config.* vite.config.*
@@ -111,8 +115,9 @@ config_add .typos.toml typescript/.typos.toml
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
 config_beside+=(.prettierignore '.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*' 'lockfile-lint.config.*')
-# A version number after the name is a dependency, not settings.
-config_inside+=('package.json "(prettier|lockfile-lint)": *([{]|"[@.])')
+# One indent is the top level, as npm and prettier write package.json; deeper,
+# the name is a dependency or a script.
+config_inside+=('package.json ^(  |[[:blank:]])"(prettier|lockfile-lint)" *:')
 
 # prettier does not format the CI files: yamllint's default rules want two
 # spaces before a comment and none inside braces, prettier writes one of
@@ -144,7 +149,7 @@ ts_floor=(
 ts_types() {
 	"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}" || return 1
 	if ! "$ts_bin/tsc" -p tsconfig.json --listFilesOnly | grep -v /node_modules/ >/dev/null; then
-		echo "tsconfig.json checks no file of this repo; give it an \"include\" that covers the source"
+		echo "tsconfig.json checks no file of this repo; in place of \"references\", have it extend the config that covers the source, such as ./tsconfig.app.json, and give it an \"include\""
 		return 1
 	fi
 }
