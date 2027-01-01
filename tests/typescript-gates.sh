@@ -8,6 +8,7 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 work="$(mktemp -d)"
+repo="$work/repo"
 trap 'rm -rf "$work"' EXIT
 failures=0
 
@@ -50,8 +51,12 @@ for file in .prettierrc .prettierignore lockfile-lint.config.mjs; do
 	check "$file is reported" 0 "^override: $file \(read beside full-lint's config\)\$" '' list
 	rm "$work/repo/$file"
 done
-printf '{\n  "lockfile-lint": {}\n}\n' >"$work/repo/package.json"
-check "so are lockfile-lint's settings in package.json" 0 '^override: package.json \(holds settings' '' list
+for settings in '"lockfile-lint": {}' '"prettier": { "requirePragma": true }' '"prettier": "@acme/prettier-config"'; do
+	printf '{\n  %s\n}\n' "$settings" >"$work/repo/package.json"
+	check "so is $settings in package.json" 0 '^override: package.json \(holds settings' '' list
+done
+printf '{\n  "devDependencies": { "lockfile-lint": "5.0.1", "prettier": "^3.6.0" }\n}\n' >"$work/repo/package.json"
+check "a dependency on either tool is not" 0 'lockfile' '^override' list
 rm "$work/repo/package.json"
 check "a code gate without the toolchain says how to install it" 1 'toolchain is not installed; run ./gates tools' '' types
 check "so does fix" 1 'toolchain is not installed; run ./gates tools' 'No such file' fix
@@ -173,11 +178,6 @@ printf '{ "name": "fixture", "version": "0.0.0", "type": "module", "devDependenc
 { echo 'import globals from "globals";' && cat "$root/typescript/scaffold/eslint.config.mjs"; } >"$work/repo/eslint.config.mjs"
 check "a dependency only eslint.config.mjs imports is in use" 0 'PASS  unused' '' unused
 
-rm "$root/typescript/node_modules"
-mkdir "$root/typescript/node_modules"
-check "a real directory where the toolchain link belongs is an error" 1 'typescript/node_modules has to be a link' '' types
-rmdir "$root/typescript/node_modules"
-
 cp "$root/typescript/scaffold/eslint.config.mjs" "$work/repo/eslint.config.mjs"
 printf '{ "name": "fixture", "version": "0.0.0", "type": "module" }\n' >"$work/repo/package.json"
 printf 'import "./index.js";\n' >"$work/repo/src/index.spec.ts"
@@ -200,6 +200,11 @@ echo 'export  const two=2' >>"$repo/src/index.ts"
 check "a checkout under a folder named coverage is still formatted" 1 'src/index.ts' '' format
 mv "$work/coverage/repo" "$work/repo"
 repo="$work/repo"
+
+rm "$root/typescript/node_modules"
+mkdir "$root/typescript/node_modules"
+check "a real directory where the toolchain link belongs is an error" 1 'typescript/node_modules has to be a link' '' types
+rmdir "$root/typescript/node_modules"
 
 if [[ "$failures" -gt 0 ]]; then
 	echo "$failures typescript gate test(s) failed"

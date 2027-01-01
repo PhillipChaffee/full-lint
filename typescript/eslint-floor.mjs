@@ -130,6 +130,9 @@ for (const [finding, [first, ...others]] of [...findings].sort()) {
   );
 }
 if (findings.size > 0) {
+  console.log(
+    "lint-floor: a config that lacks most of these has to start from full-lint's, as typescript/scaffold/eslint.config.mjs in full-lint does",
+  );
   process.exit(1);
 }
 console.log(

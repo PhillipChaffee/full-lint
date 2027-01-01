@@ -8,5 +8,5 @@
   // project covers exactly the shipped tree: a never-imported source file
   // must appear in the report, so src/ is never excluded from its own
   // report (the vitest coverage.include lesson).
-  "project": ["src/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}"],
 }

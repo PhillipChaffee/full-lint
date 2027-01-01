@@ -17,7 +17,7 @@ One folder per language — the strictest setup that stays usable.
 </div>
 
 Strict lint, docs, complexity, coverage and repo-hygiene gates for a
-project, pinned to one full-lint commit. Your repo keeps a 39-line `./gates`
+project, pinned to one full-lint commit. Your repo keeps a short `./gates`
 script and a CI file; the gates, tool versions and default configs stay
 here.
 

@@ -144,7 +144,7 @@ ts_floor=(
 ts_types() {
 	"$ts_bin/tsc" --noEmit -p tsconfig.json "${ts_floor[@]}" || return 1
 	if ! "$ts_bin/tsc" -p tsconfig.json --listFilesOnly | grep -v /node_modules/ >/dev/null; then
-		echo "tsconfig.json checks no file of this repo"
+		echo "tsconfig.json checks no file of this repo; give it an \"include\" that covers the source"
 		return 1
 	fi
 }
@@ -220,8 +220,8 @@ lang_own_packages() { :; }
 
 lang_fix() {
 	ts_ready || return 1
-	ts_prettier --write
 	"$ts_bin/eslint" . --fix
+	ts_prettier --write
 	shell_files | xargs -r -d '\n' shfmt -w
 }
 

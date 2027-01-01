@@ -54,7 +54,7 @@ link: the build and `npm test` work on a checkout where `./gates` never ran.
 ./gates code            # format types lint lint-floor coverage unused lockfile dependency-graph
 ./gates hygiene         # the shared hygiene gates, bidi-hygiene, sync-check
 ./gates lint coverage   # any gates by name
-./gates fix             # prettier --write, eslint --fix, shfmt -w
+./gates fix             # eslint --fix, prettier --write, shfmt -w
 ./gates tools           # install the pinned tools (or: tools code|hygiene)
 ```
 
