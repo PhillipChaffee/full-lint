@@ -23,7 +23,7 @@ init_integrity() {
 # the origin remote's forge when there is neither.
 init_forges() {
 	local found=("${@#--}")
-	if [[ -n "$(workflow_files | xargs -r -d '\n' grep -lE "$PIN_GITHUB")" ]]; then found+=(github); fi
+	if grep -qsE "$PIN_GITHUB" .github/workflows/*.yml; then found+=(github); fi
 	if grep -qsE "$PIN_GITLAB" .gitlab-ci.yml; then found+=(gitlab); fi
 	if [[ ${#found[@]} -eq 0 ]]; then
 		if [[ "$(git remote get-url origin 2>/dev/null)" == *gitlab* ]]; then
@@ -58,14 +58,14 @@ init_write() {
 
 init_github() {
 	local lang=$1 f pinned=0
-	while IFS= read -r f; do
-		grep -qE "uses:.*$PIN_GITHUB" "$f" || continue
+	for f in .github/workflows/*.yml; do
+		grep -qsE "uses:.*$PIN_GITHUB" "$f" || continue
 		pinned=1
 		# shellcheck disable=SC2016 # an awk program, not shell
 		init_rewrite "$f" -v sha="$FULL_LINT_SHA" -v label="$(init_label)" -v pin="uses:.*$PIN_GITHUB" '
 			$0 ~ pin { sub(/@[0-9a-f]+.*$/, "@" sha label) }
 			{ print }'
-	done < <(workflow_files)
+	done
 	[[ "$pinned" -eq 0 ]] || return 0
 	init_write .github/workflows/full-lint.yml <<EOF_CI
 permissions:

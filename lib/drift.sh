@@ -263,7 +263,12 @@ drift_sync_file() {
 
 # Pins in the consumer's CI files, one "<lang> <sha>" per distinct pin.
 consumer_pins() {
-	ci_files | xargs -r -d '\n' grep -ohE 'PhillipChaffee/full-lint/\.github/workflows/[a-z]+(-mutation)?\.yml@[0-9a-f]{40}|raw\.githubusercontent\.com/PhillipChaffee/full-lint/[0-9a-f]{40}/gitlab/[a-z]+\.yml' |
+	local files=() f
+	for f in .github/workflows/*.yml .gitlab-ci.yml; do
+		[[ -f "$f" ]] && files+=("$f")
+	done
+	[[ ${#files[@]} -gt 0 ]] || return 0
+	grep -ohE 'PhillipChaffee/full-lint/\.github/workflows/[a-z]+(-mutation)?\.yml@[0-9a-f]{40}|raw\.githubusercontent\.com/PhillipChaffee/full-lint/[0-9a-f]{40}/gitlab/[a-z]+\.yml' "${files[@]}" |
 		sed -E 's#.*/workflows/([a-z]+)(-mutation)?\.yml@([0-9a-f]{40})#\1 \3#; s#.*/full-lint/([0-9a-f]{40})/gitlab/([a-z]+)\.yml#\2 \1#' |
 		sort -u || true
 }
