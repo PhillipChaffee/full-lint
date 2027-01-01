@@ -1,0 +1,39 @@
+# GitLab entry point: the TypeScript gates for a repo that adopts full-lint
+# by reference. The consumer includes this file by commit SHA with an
+# integrity hash (`./gates version` prints both):
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/PhillipChaffee/full-lint/<sha>/gitlab/typescript.yml
+#       integrity: sha256-<base64>
+#
+# Both jobs run the consumer's committed ./gates stub, which reads that pin
+# from .gitlab-ci.yml, so GitLab runs the same commands as GitHub and a
+# workstation.
+
+# Node 24 is the Active LTS the toolchain is verified against. Pinned by the
+# multi-arch index digest read from Docker Hub (24.23.0-trixie), so a
+# retagged image cannot change what runs.
+.full-lint-typescript:
+  image: node:24-trixie@sha256:2d5b3bbabeb66d5e7085875cd770003ce5f8cb1fec00843ed6f48546a22cdc85
+  # No cache: GitLab caches only paths inside the project dir, and every
+  # hygiene gate would then scan the cached full-lint checkout and tools.
+
+full-lint-code:
+  extends: .full-lint-typescript
+  timeout: 20m  # bounds a hung gate
+  script:
+    - npm ci
+    - ./gates tools code
+    - ./gates code
+
+full-lint-hygiene:
+  extends: .full-lint-typescript
+  timeout: 20m  # bounds a hung network gate
+  variables:
+    GIT_DEPTH: 0  # the secret scan reads the whole history
+  before_script:
+    # yamllint installs into a venv, which the Node image does not carry.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends python3-venv
+  script:
+    - ./gates tools hygiene
+    - ./gates hygiene

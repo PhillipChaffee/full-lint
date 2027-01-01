@@ -136,6 +136,45 @@ printf 'include:\n  - local: ci/build.yml\n' >"$work/repo/.gitlab-ci.yml"
 run_install "an existing include list is not rewritten" 1 'already has an include: list' --ref "$a" --gitlab
 expect "the file is untouched" test "$(wc -l <"$work/repo/.gitlab-ci.yml")" -eq 2
 
+# TypeScript: read from package.json, three small files scaffolded, an
+# existing one kept, and no mutation workflow because none is shipped.
+rm -rf "$work/repo"
+mkdir -p "$work/repo"
+git -C "$work/repo" init -q
+printf '{ "name": "demo", "version": "0.0.0", "type": "module" }\n' >"$work/repo/package.json"
+printf '// mine\n' >"$work/repo/vitest.config.ts"
+run_install "a package.json repo is set up as TypeScript" 0 'init: wrote eslint.config.mjs' --ref "$a"
+expect "the workflow calls the TypeScript gates" grep -q "workflows/typescript.yml@$a\$" .github/workflows/full-lint.yml
+expect "no mutation workflow without a mutation gate" test ! -e .github/workflows/full-lint-mutation.yml
+expect "tsconfig.json is scaffolded" grep -q '"strict": true' tsconfig.json
+expect "git ignores what npm and vitest write" test "$(cat "$work/repo/.gitignore")" = $'node_modules/\n/coverage/'
+mkdir -p "$work/repo/src/coverage"
+: >"$work/repo/src/coverage/plan.ts"
+expect "but not a source folder named coverage" test "$(git -C "$work/repo" ls-files --others --exclude-standard src)" = src/coverage/plan.ts
+rm -r "$work/repo/src"
+expect "an existing config is kept" test "$(cat "$work/repo/vitest.config.ts")" = "// mine"
+rm "$work/repo/vitest.config.ts" "$work/repo/eslint.config.mjs"
+: >"$work/repo/vite.config.ts"
+: >"$work/repo/eslint.config.js"
+: >"$work/repo/.eslintrc.json"
+printf 'node_modules' >"$work/repo/.gitignore"
+ln -s /nonexistent "$work/repo/node_modules"
+run_install "configs by another name are kept" 0 'init: kept vite.config.ts' --ref "$a"
+expect "a config ESLint stopped reading is named" grep -q 'ESLint no longer reads .eslintrc.json' <<<"$out"
+expect "a .gitignore with no last newline keeps its last line" test "$(cat "$work/repo/.gitignore")" = $'node_modules\n/coverage/'
+expect "with no second vitest config beside them" test ! -e vitest.config.ts
+expect "and no second eslint config" test ! -e eslint.config.mjs
+expect "the next step names the test runner" grep -q 'npm install --save-dev --save-exact vitest' <<<"$out"
+expect "the TypeScript repo passes sync-check" ./gates sync --check
+printf '[package]\nname = "helper"\nversion = "0.1.0"\nedition = "2024"\n' >"$work/repo/Cargo.toml"
+run_install "an upgrade keeps the pinned language" 0 'init: kept tsconfig.json' --ref "$a"
+expect "and sets up no other" test ! -e rust-toolchain.toml
+run_install "naming another language refuses" 2 'already pin full-lint for typescript' rust --ref "$a"
+rm "$work/repo/Cargo.toml"
+git -C "$work/repo" remote add origin https://gitlab.com/someone/demo.git
+run_install "the GitLab include names the TypeScript entry point" 0 'init: wrote .gitlab-ci.yml' --ref "$a" --gitlab
+expect "its integrity is the TypeScript file's" grep -qF "integrity: sha256-$(openssl dgst -sha256 -binary "$root/gitlab/typescript.yml" | base64)" .gitlab-ci.yml
+
 # A bare repo with a fake full-lint stands in for github.com: v0.9.0 is a
 # lightweight tag, v0.10.0 an annotated one, so the newest tag is the one
 # whose commit is on the peeled line.

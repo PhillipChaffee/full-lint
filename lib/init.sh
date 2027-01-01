@@ -162,6 +162,9 @@ init_repo() {
 		echo "init: wrote gates"
 	fi
 	chmod +x gates
+	if declare -F lang_init >/dev/null; then
+		lang_init || rc=1
+	fi
 	drift_sync || rc=1
 	if [[ "$rc" -ne 0 ]]; then
 		echo "init: stopped short; fix the errors above and run the install again" >&2

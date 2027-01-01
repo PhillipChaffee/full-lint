@@ -17,7 +17,8 @@ usage() {
 	cat <<'USAGE'
 usage: install.sh [language] [--ref <tag|branch|commit>] [--github] [--gitlab]
 
-  language   rust (default: read from the repository's files)
+  language   rust or typescript (default: the one the CI files pin,
+             or read from the repository's files)
   --ref      the full-lint version to pin (default: the newest v* tag, or
              main while no tag exists)
   --github   write the GitHub workflows   } default: read from the origin
@@ -57,11 +58,21 @@ top="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$top"
 
+# An adopted repo keeps the language its CI files pin.
+pinned="$(grep -ohsE 'PhillipChaffee/full-lint/([.]github/workflows|[0-9a-f]{40}/gitlab)/[a-z]+' \
+	.github/workflows/*.yml .gitlab-ci.yml | sed 's#.*/##' | sort -u)" || true
+if [[ -n "$lang" && -n "$pinned" && "$lang" != "$pinned" ]]; then
+	echo "install: the CI files already pin full-lint for $pinned, and a repo holds one language; drop '$lang', or remove those pins first" >&2
+	exit 2
+fi
+lang="${lang:-$pinned}"
 if [[ -z "$lang" ]]; then
 	if [[ -f Cargo.toml ]]; then
 		lang=rust
+	elif [[ -f package.json ]]; then
+		lang=typescript
 	else
-		echo "install: no Cargo.toml here, so the language is unknown; name it: install.sh <language>" >&2
+		echo "install: no Cargo.toml or package.json here, so the language is unknown; name it: install.sh <language>" >&2
 		exit 2
 	fi
 fi

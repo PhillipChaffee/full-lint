@@ -32,7 +32,7 @@ module.exports = {
       comment:
         "nothing may import the entry point: src/index.ts is the outbound edge of the package (what other modules import), not a layer below the shipped code",
       from: {
-        pathNot: ["node_modules"],
+        pathNot: ["node_modules", "\\.(test|spec)\\.[cm]?[jt]sx?$"],
       },
       to: {
         path: "^src/index\\.ts$",

@@ -1,0 +1,84 @@
+# Reusable workflow: the TypeScript gates for a repo that adopts full-lint by
+# reference. The caller pins this file by commit SHA; each job checks the
+# caller out and runs the caller's committed ./gates stub, which reads that
+# same pin from the caller's CI files and runs the gates of that commit. One
+# code path, the same one `./gates` takes on a workstation.
+#
+# No concurrency block here: a called workflow's github.workflow is the
+# caller's name, so a group set here would collide with the caller's own;
+# the caller sets concurrency (install.sh writes it).
+permissions:
+  contents: read  # least privilege: no step in this workflow writes to the repo (GitHub secure-use reference)
+name: full-lint typescript
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: >-
+          The Node.js major the jobs run on. 24 is the Active LTS the
+          toolchain is verified against; 22 is its floor.
+        type: string
+        default: "24"
+      code:
+        description: >-
+          Run the code job. A caller that path-filters its TypeScript jobs
+          passes false on a change that needs none, and still runs hygiene.
+        type: boolean
+        default: true
+      hygiene:
+        description: Run the hygiene job.
+        type: boolean
+        default: true
+      code-timeout-minutes:
+        description: The code job's timeout; a slow test suite needs more than the default.
+        type: number
+        default: 20
+
+jobs:
+  code:
+    if: inputs.code
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.code-timeout-minutes }}  # bounds a hung gate; GitHub's default is 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      # The npm cache also serves the toolchain install below: both are
+      # `npm ci` against a lockfile.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+      # The repo's own install: vitest and whatever the sources import. The
+      # committed lockfile bounds it, and the lockfile gate checks that lock.
+      - run: npm ci
+      - name: Install the pinned toolchain
+        run: ./gates tools code
+      - name: Code gates (format, types, lint, lint-floor, coverage, unused, lockfile, dependency-graph)
+        run: ./gates code
+      # Free for public repositories, no account and no secret: the action
+      # takes the built-in GITHUB_TOKEN. The badge is not a gate: a
+      # coveralls.io flake must not redden an otherwise-green build. vitest
+      # writes the report before it judges the thresholds, so a failing run
+      # still uploads.
+      - name: Upload coverage to Coveralls
+        if: always()
+        continue-on-error: true
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329  # v2
+        with:
+          file: coverage/lcov.info
+
+  hygiene:
+    if: inputs.hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 20  # bounds a hung network gate; GitHub's default is 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0  # the secret scan reads the whole history
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Install pinned tools
+        run: ./gates tools hygiene
+      - name: Hygiene gates
+        run: ./gates hygiene

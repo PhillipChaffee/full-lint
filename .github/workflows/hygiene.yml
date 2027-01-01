@@ -34,6 +34,8 @@ jobs:
         run: python3 tests/rust-osv-review.py
       - name: Rust gate scope self-test (tests/rust-gates.sh)
         run: tests/rust-gates.sh
+      - name: TypeScript gates self-test (tests/typescript-gates.sh)
+        run: tests/typescript-gates.sh
       - name: Install pinned hygiene tools
         run: |
           # Pinned hygiene tools: one download per tool, no installer actions.
@@ -106,9 +108,9 @@ jobs:
       - name: Shell format (shfmt v3.14.0)
         run: for sh in $(git ls-files "*.sh") consumer/gates bin/full-lint; do shfmt -d "$sh"; done
       - name: Workflow YAML lint (yamllint v1.38.0)
-        run: yamllint ./.github/workflows/*.yml ./*/ci.yml ./*/mutation.yml ./gitlab/*.yml
+        run: yamllint ./.github/workflows/*.yml ./*/ci.yml ./*/mutation.yml ./gitlab/*.yml typescript/init-typescript-repo/templates/ci.yml
       - name: Workflow lint (actionlint v1.7.12)
-        run: actionlint ./.github/workflows/*.yml ./*/ci.yml ./*/mutation.yml
+        run: actionlint ./.github/workflows/*.yml ./*/ci.yml ./*/mutation.yml typescript/init-typescript-repo/templates/ci.yml
       - name: Reusable workflow inputs self-test (tests/workflow-inputs.sh)
         run: tests/workflow-inputs.sh
       - name: Lockfile integrity (hash-pinned install)
@@ -144,11 +146,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lang: [rust]
+        lang: [rust, typescript]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: 24
       - name: Install the pinned tools
         run: bin/full-lint ${{ matrix.lang }} tools code hygiene
       - name: Every gate passes on a new repo and fails on its defect

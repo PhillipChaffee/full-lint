@@ -51,6 +51,7 @@ if [[ "$platform" != "Linux x86_64" ]]; then
 	exit 2
 fi
 
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mkdir -p "$1/bin" "$1/stamps"
 dest="$(cd "$1" && pwd -P)"
 shift
@@ -104,6 +105,7 @@ version_of() {
 	markdownlint-cli2) echo "$MARKDOWNLINT_VERSION" ;;
 	jscpd) echo "$JSCPD_VERSION" ;;
 	yamllint) echo "$YAMLLINT_VERSION" ;;
+	typescript-toolchain) sha256sum "$root/typescript/package-lock.json" | cut -c1-12 ;;
 	*)
 		echo "tools/install.sh: unknown tool '$1'" >&2
 		return 2
@@ -164,6 +166,18 @@ install_tool() {
 		;;
 	markdownlint-cli2) from_npm markdownlint-cli2 "$MARKDOWNLINT_VERSION" ;;
 	jscpd) from_npm jscpd "$JSCPD_VERSION" ;;
+	typescript-toolchain)
+		# The TypeScript lint toolchain is a lockfile, not one binary: npm ci
+		# installs exactly what typescript/package-lock.json records (sha512
+		# integrity per package), with no lifecycle scripts. It lands in a
+		# directory named after the lockfile's digest, where
+		# typescript/gates.sh looks for it.
+		ts_dest="$dest/typescript/$(version_of typescript-toolchain)"
+		rm -rf "$ts_dest"
+		mkdir -p "$ts_dest"
+		cp "$root/typescript/package.json" "$root/typescript/package-lock.json" "$ts_dest/"
+		npm ci --silent --no-audit --no-fund --ignore-scripts --prefix "$ts_dest"
+		;;
 	yamllint)
 		python3 -m venv "$dest/venv"
 		"$dest/venv/bin/pip" install --quiet --disable-pip-version-check "yamllint==${YAMLLINT_VERSION}"
