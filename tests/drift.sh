@@ -155,7 +155,8 @@ outside() {
 edit '/^# <<< full-lint managed/a missing_panics_doc = "allow"' Cargo.toml
 outside "a key right after the end marker fails" missing_panics_doc
 printf '\n[workspace.lints.clippy.unwrap-used]\nlevel = "allow"\npriority = 1\n' >>"$work/repo/Cargo.toml"
-outside "the hyphen spelling of a canonical lint fails" unwrap-used
+check "the hyphen spelling of a canonical lint fails" 1 'unwrap-used and unwrap_used are the same lint; delete unwrap-used' sync --check
+cp "$work/clean.toml" "$work/repo/Cargo.toml"
 printf '\n[workspace.lints.clippy.large_futures]\nlevel = "allow"\n' >>"$work/repo/Cargo.toml"
 outside "a table for one more lint fails" large_futures
 edit '/^unwrap_used = /a unwrap-used = "allow"  # exception: a second spelling' Cargo.toml
