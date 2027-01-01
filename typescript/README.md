@@ -40,8 +40,8 @@ What the repo keeps, and how the floor holds for each:
 | `eslint.config.mjs` | `[...fullLint]` plus the repo's own rules | the `lint-floor` gate compares the effective rules with this folder's for every file git does not ignore; an ignored file, or a rule that is off, a warning, or has different options, fails unless the config entry that causes it has `name: "exception: <reason>"`, and then CI warns |
 | `tsconfig.json` | the strict flags, `include`, `types` | the `types` gate passes every strict flag on the command line, which beats the file. A file that checks nothing, as one that only references other projects, fails |
 | `vitest.config.ts` | which tests run, which files coverage counts | the `coverage` gate passes the four 95% thresholds on the command line. Without `coverage.include`, vitest does not count a file no test imports |
-| `knip.jsonc`, `.dependency-cruiser.cjs`, `.prettierignore`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
-| `.prettierrc`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
+| `knip.jsonc`, `.dependency-cruiser.cjs`, `.typos.toml` | optional; each replaces the bundled copy | reported on every run as `override: <file>` |
+| `.prettierrc`, `.prettierignore`, `eslint-suppressions.json`, `osv-scanner.toml` and other files a tool reads on its own | optional; each adds to the bundled copy | reported on every run as `override: <file>` |
 
 `eslint.config.mjs` imports the rules through
 `./node_modules/.full-lint`, a link `./gates` keeps pointing at the pinned
@@ -514,8 +514,9 @@ yamllint: proof-seed.yaml:2 syntax error (exit 1)
 
 `prettier --check .` with zero shared config: the defaults plus the tool
 chain are the single source of formatting truth. eslint's setup comment
-documents why no stylistic lint rules coexist with it. `.prettierignore`
-keeps generated code (`coverage/`, `node_modules/`) out of the check.
+documents why no stylistic lint rules coexist with it. It skips what git
+ignores, which is how generated code (`coverage/`, `node_modules/`) stays out;
+the installer adds both to `.gitignore`.
 The gate also skips `.github/workflows/` and `.gitlab-ci.yml`: yamllint and
 prettier want different spacing before comments and inside braces, so no file
 could pass both, and yamllint and actionlint already check those files.

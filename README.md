@@ -122,8 +122,8 @@ override: .typos.toml (bundled copy not used)
 
 This works for `.typos.toml`, `lychee.toml`, `.jscpd.json`,
 `.yamllint.yaml`, `.gitleaks.toml` and `.markdownlint-cli2.jsonc`; in Rust
-also `clippy.toml` and `deny.toml`; in TypeScript also `knip.jsonc`,
-`.dependency-cruiser.cjs` and `.prettierignore`.
+also `clippy.toml` and `deny.toml`; in TypeScript also `knip.jsonc` and
+`.dependency-cruiser.cjs`.
 
 Files that a tool reads on its own, such as `.editorconfig` or
 `osv-scanner.toml`, also still work, and are reported the same way.

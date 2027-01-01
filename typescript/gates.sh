@@ -92,20 +92,20 @@ prepare_gates() {
 }
 
 config_add .typos.toml typescript/.typos.toml
-config_add .prettierignore typescript/.prettierignore
 config_add knip.jsonc typescript/knip.jsonc
 config_add .dependency-cruiser.cjs typescript/.dependency-cruiser.cjs
-config_beside+=('.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*' 'lockfile-lint.config.*')
-config_inside+=('package.json "lockfile-lint":')
+config_beside+=(.prettierignore '.prettierrc' '.prettierrc.*' 'prettier.config.*' eslint-suppressions.json '.lockfile-lintrc*' 'lockfile-lint.config.*')
+# A version number after the name is a dependency, not settings.
+config_inside+=('package.json "(prettier|lockfile-lint)": *([{]|"[@.])')
 
 # prettier does not format the CI files: yamllint's default rules want two
 # spaces before a comment and none inside braces, prettier writes one of
 # each, and no file can satisfy both. yamllint and actionlint own them.
-# prettier reads .gitignore beside the ignore file by default; naming one
-# ignore path drops that default, so both are named.
+# No bundled ignore file is passed: prettier matches its patterns against the
+# path from that file, so a checkout under a folder named coverage was skipped
+# whole. By default it reads the repo's own .gitignore and .prettierignore.
 ts_prettier() {
-	"$ts_bin/prettier" "$@" . '!.github/workflows/**' '!.gitlab-ci.yml' \
-		--ignore-path .gitignore --ignore-path "$(cfg .prettierignore)"
+	"$ts_bin/prettier" "$@" . '!.github/workflows/**' '!.gitlab-ci.yml'
 }
 
 # A flag on the command line beats the repo's tsconfig, so none of these can

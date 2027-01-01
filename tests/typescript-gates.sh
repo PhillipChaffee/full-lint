@@ -20,7 +20,7 @@ fail() {
 check() {
 	local name=$1 want=$2 pattern=$3 absent=$4 out rc
 	shift 4
-	out="$(cd "$work/repo" && XDG_CACHE_HOME="$work/cache" "$root/bin/full-lint" typescript "$@" --serial 2>&1)"
+	out="$(cd "$repo" && XDG_CACHE_HOME="$work/cache" "$root/bin/full-lint" typescript "$@" --serial 2>&1)"
 	rc=$?
 	if [[ "$rc" -ne "$want" ]]; then
 		fail "$name: exit $rc, want $want"
@@ -45,7 +45,7 @@ done < <(sed -nE 's/^ *"([A-Za-z]+)": true.*/\1/p' "$root/typescript/scaffold/ts
 mkdir "$work/repo"
 git -C "$work/repo" init -q
 check "a hygiene gate needs no toolchain and no node_modules" 0 'PASS  bidi-hygiene' '' bidi-hygiene
-for file in .prettierrc lockfile-lint.config.mjs; do
+for file in .prettierrc .prettierignore lockfile-lint.config.mjs; do
 	: >"$work/repo/$file"
 	check "$file is reported" 0 "^override: $file \(read beside full-lint's config\)\$" '' list
 	rm "$work/repo/$file"
@@ -177,6 +177,29 @@ rm "$root/typescript/node_modules"
 mkdir "$root/typescript/node_modules"
 check "a real directory where the toolchain link belongs is an error" 1 'typescript/node_modules has to be a link' '' types
 rmdir "$root/typescript/node_modules"
+
+cp "$root/typescript/scaffold/eslint.config.mjs" "$work/repo/eslint.config.mjs"
+printf '{ "name": "fixture", "version": "0.0.0", "type": "module" }\n' >"$work/repo/package.json"
+printf 'import "./index.js";\n' >"$work/repo/src/index.spec.ts"
+check "a spec file may import the entry point" 0 'PASS  dependency-graph' '' dependency-graph
+rm "$work/repo/src/index.spec.ts"
+printf 'export const dead = 1;\n' >"$work/repo/src/dead.tsx"
+check "a dead .tsx file is found" 1 'src/dead.tsx' '' unused
+rm "$work/repo/src/dead.tsx"
+
+printf '\n/**\n * Runs every job.\n * @param jobs - What to run, in order.\n */\nexport function runAll(jobs: readonly (() => void)[]): void {\n  jobs.forEach((job) => job());\n}\n' >>"$work/repo/src/index.ts"
+(cd "$work/repo" && XDG_CACHE_HOME="$work/cache" "$root/bin/full-lint" typescript fix >/dev/null 2>&1)
+check "one fix leaves both lint and format clean" 0 'all gates pass' '' lint format
+printf '%s' "$good" >"$work/repo/src/index.ts"
+
+# A checkout's path is not the repo's to choose.
+mkdir "$work/coverage"
+mv "$work/repo" "$work/coverage/repo"
+repo="$work/coverage/repo"
+echo 'export  const two=2' >>"$repo/src/index.ts"
+check "a checkout under a folder named coverage is still formatted" 1 'src/index.ts' '' format
+mv "$work/coverage/repo" "$work/repo"
+repo="$work/repo"
 
 if [[ "$failures" -gt 0 ]]; then
 	echo "$failures typescript gate test(s) failed"
