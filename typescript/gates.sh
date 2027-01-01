@@ -68,13 +68,29 @@ ts_scaffold() {
 	echo "init: wrote $file"
 }
 
+# ts_ignore <folder>: has git ignore what npm or vitest writes there. Every
+# gate goes by .gitignore, so a committed report would fail several.
+ts_ignore() {
+	# The developer's own global ignores do not reach CI.
+	git -c core.excludesFile=/dev/null check-ignore -q "$1/x" && return
+	if [[ -s .gitignore && -n "$(tail -c 1 .gitignore)" ]]; then echo >>.gitignore; fi
+	echo "$1/" >>.gitignore
+	echo "init: added $1/ to .gitignore"
+}
+
 # The three files a TypeScript repo needs of its own.
 lang_init() {
+	local old
+	ts_ignore node_modules
+	ts_ignore coverage
 	ts_scaffold tsconfig.json tsconfig.json
 	ts_scaffold eslint.config.mjs eslint.config.*
 	ts_scaffold vitest.config.ts vitest.config.* vite.config.*
+	for old in .eslintrc*; do
+		if [[ -e "$old" ]]; then echo "init: ESLint no longer reads $old; move its rules to eslint.config.*"; fi
+	done
 	if ! grep -qE '"vitest"' package.json || ! grep -qE '"@vitest/coverage-v8"' package.json; then
-		echo "init: next, add the test runner: npm install --save-dev --save-exact vitest @vitest/coverage-v8 typescript@6"
+		echo "init: next, add the test runner: npm install --save-dev --save-exact vitest @vitest/coverage-v8"
 	fi
 }
 

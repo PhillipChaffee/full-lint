@@ -58,11 +58,14 @@ top="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$top"
 
-if [[ -z "$lang" ]]; then
-	# An adopted repo keeps the language its CI files pin.
-	lang="$(grep -ohsE 'PhillipChaffee/full-lint/([.]github/workflows|[0-9a-f]{40}/gitlab)/[a-z]+' \
-		.github/workflows/*.yml .github/workflows/*.yaml .gitlab-ci.yml | sed 's#.*/##' | sort -u)" || true
+# An adopted repo keeps the language its CI files pin.
+pinned="$(grep -ohsE 'PhillipChaffee/full-lint/([.]github/workflows|[0-9a-f]{40}/gitlab)/[a-z]+' \
+	.github/workflows/*.yml .gitlab-ci.yml | sed 's#.*/##' | sort -u)" || true
+if [[ -n "$lang" && -n "$pinned" && "$lang" != "$pinned" ]]; then
+	echo "install: the CI files already pin full-lint for $pinned, and a repo holds one language; drop '$lang', or remove those pins first" >&2
+	exit 2
 fi
+lang="${lang:-$pinned}"
 if [[ -z "$lang" ]]; then
 	if [[ -f Cargo.toml ]]; then
 		lang=rust
