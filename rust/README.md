@@ -553,8 +553,9 @@ sources. All four checks select every workspace member, including members that
 the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
 `deny-bans`, `deny-sources`) so a failure names its gate. A git dependency
 needs its organization or URL under `[sources]` in the repo's own `deny.toml`,
-and a private registry needs its index under `allow-registry` there. Start that
-file from a copy of `rust/deny.toml`, because it replaces the whole policy.
+and a private registry needs `allow-registry` there, listing its index and the
+crates.io one. Start that file from a copy of `rust/deny.toml`, because it
+replaces the whole policy.
 
 ```bash
 cargo deny --locked --workspace --config rust/deny.toml check advisories
