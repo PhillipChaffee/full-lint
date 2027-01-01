@@ -5,7 +5,7 @@ description: >-
   stack: golangci-lint v2 with the standard set plus hand-picked strict extras
   (gocritic style+performance tags, revive default rules with the exported
   rule, godoclint's deprecated and no-unused-link rules), gofumpt as the
-  formatter gate, a pinned tool version, a pinned Go toolchain in go.mod, a
+  formatter gate, a pinned tool version, a
   coverage-gate.sh script that fails the build below 95% statement coverage
   with recorded proofs, and an effective-lines-gate.sh file-length gate that
   fails above 750 effective lines. Use when the user asks to initialize,
@@ -26,8 +26,8 @@ record the work.
 
 One repository, one language: the init skills all write `.github/workflows/ci.yml` (and `mutation.yml` where shipped), so initializing two languages into one repo silently overwrites the first folder's workflows.
 
-- A `go` command at 1.21 or newer (the pinned toolchain is then fetched
-  automatically under the default `GOTOOLCHAIN=auto`, go.dev/doc/toolchain).
+- An installed `go` command at 1.23 or newer, for `go mod tidy -diff`. This is
+  the developer's tool, not the project's version: go.mod may name an older Go.
 - You know the target directory and the module name (`go mod init` takes it).
 
 # Steps
@@ -44,9 +44,11 @@ One repository, one language: the init skills all write `.github/workflows/ci.ym
    `ci.yml -> .github/workflows/ci.yml`, and the shared hygiene copies
    (`lychee.toml`, `.typos.toml`, `.markdownlint-cli2.jsonc`,
    `.gitleaks.toml`, `.jscpd.json`, `.yamllint.yaml`) -> repository root.
-3. Pin the toolchain: `go mod edit -go=1.27.1 -toolchain=1.27.1` (match the
-   current stable at bootstrap time for both lines, and keep the
-   `GOTOOLCHAIN: go1.27.1` line in the copied ci.yml in sync with it).
+3. Leave the Go version alone. The project owns go.mod's `go` and `toolchain`
+   lines, and ci.yml reads them. Never set, raise or lower them, and never
+   change them to make a gate pass. In a new module `go mod init` has already
+   written the installed version. If the pinned golangci-lint does not support
+   the project's version, use the newest release that does and tell the user.
 4. Install the pinned linter:
    `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2`
 5. Run every gate and make each one pass or fail for a known, acceptable

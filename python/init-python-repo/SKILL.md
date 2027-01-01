@@ -28,15 +28,34 @@ assume that reasoning and only record the work.
 
 One repository, one language: the init skills all write `.github/workflows/ci.yml` (and `mutation.yml` where shipped), so initializing two languages into one repo silently overwrites the first folder's workflows.
 
-- A Python 3.12+ interpreter with `python -m venv` and network access to
-  PyPI for the ten pinned tools.
+- The project's Python with `python -m venv`, and network access to PyPI for
+  the ten pinned tools. They support Python 3.10 and newer.
 - You know the project name and it is valid in both places it appears
   (PEP 508 `name`, importable package directory).
 
+# The project owns its language version
+
+Never set, raise or lower the project's Python version, and never change it to
+make a gate pass. ci.yml and mutation.yml read it from `.python-version`.
+
+- Keep an existing `.python-version`. If there is none, write the lowest
+  version the project already supports (its `requires-python` floor, or the
+  version its CI runs).
+- Keep an existing `requires-python`. Merge the template's `[tool.*]` tables
+  into an existing pyproject.toml instead of copying over it.
+- A new project uses the version the user names, or else the installed
+  `python3`. Write that to `.python-version` and as the `requires-python`
+  floor.
+
+If a pinned tool does not support the project's version, use the newest
+release of that tool that does. If none exists, leave its gate out and tell
+the user which gate is missing and why.
+
 # Steps
 
-1. Create the skeleton: the package directory `<name>/` with `__init__.py`,
-   a `tests/` directory, and a `.venv` (`python -m venv .venv`).
+1. Create the skeleton: `.python-version` as above, the package directory
+   `<name>/` with `__init__.py`, a `tests/` directory, and a `.venv` built
+   with that version (`python -m venv .venv`).
 2. Install the pinned tools into the venv:
    `pip install "ruff==0.16.6" "mypy==2.3.1" "complexipy==8.0.1" "pytest==9.1.1"
    "pytest-cov==7.1.0" "coverage[toml]==7.16.0" "deptry==0.25.1"

@@ -4,7 +4,7 @@ The stack below is worked, not theoretical: every command in this folder
 was run against a fresh repository initialized from the templates here —
 `npm install` from the exact pins, then all five gates green (100% on all
 four coverage axes) — and the coverage gate was proven to FAIL at 50%
-branches. Pinned tool versions: typescript 6.0.3, eslint 10.10.0 +
+branches. Verified with typescript 6.0.3; pinned tool versions: eslint 10.10.0 +
 typescript-eslint 8.70.0, eslint-plugin-jsdoc 64.3.8, vitest 5.0.3 +
 @vitest/coverage-v8 5.0.3, prettier 3.9.6 (verified 2026-09, node 24).
 Two dependency notes: `vite` is pinned explicitly in package.json because
@@ -104,11 +104,30 @@ is TS2532.
 as written (pairs with `verbatimModuleSyntax`), resolution matches what
 bundlers and vitest do.
 
-typescript is pinned to 6.0.3 exactly: typescript-eslint documents support
-for `>=4.8.4 <6.1.0`, and TypeScript 7 (the native rewrite) is outside that
-window. Bumping is a deliberate change: raise the pin, run
-`npm run typecheck && npm run lint`, fix what fell over in the same
-commit — the rust folder's toolchain-bump policy, transposed.
+The project owns its TypeScript version. package.json carries a range, not a
+pin. `>=5.0.0 <6.1.0` is where the peer ranges of typescript-eslint 8.70.0
+(below 6.1.0) and @vitest/eslint-plugin 1.6.27 (5.0.0 and newer) overlap. The
+committed lockfile holds the one version CI runs. An existing project keeps
+its own `typescript` entry. Measured on the template fixture: `typecheck`,
+`lint`, `test`, `knip` and `lint:lockfile` pass on 5.6.3, 5.9.3 and 6.0.3. On
+5.2.2 only `typecheck` fails, because `module: "preserve"` and
+`noUncheckedSideEffectImports` are newer than that compiler; such a project
+drops the flags its compiler rejects.
+
+A TypeScript 7 project stays on 7. That release ships no JavaScript compiler
+API, which typescript-eslint needs, and plain `npm install` refuses the pair
+(ERESOLVE). Microsoft's side-by-side aliases solve it: `tsc` is the project's
+7, and only the lint tools import the 6.0 API
+([announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).
+
+```json
+"@typescript/native": "npm:typescript@7.1.2",
+"typescript": "npm:@typescript/typescript6@6.0.2",
+```
+
+Put the project's own 7.x version in the first line. Measured with 7.1.2: every
+gate passes, and a seeded floating promise still fails `npm run lint`. The
+`lint:lockfile` script allows exactly these aliases.
 
 ### Documentation & comments — jsdoc rules + prose policy
 
@@ -525,13 +544,12 @@ nightly exists to exclude.
 - The TODO tripwire failing CI is the feature: it moves unfinished work
   into the tracker. If a codebase must carry a true in-repo task marker,
   rewording under the tripwire is a visible, reviewable decision.
-- The typescript pin (6.0.3) will trail the TypeScript majors: tseslint's
-  support window governs, not hype. Bumping is a deliberate change with
-  the two gate commands re-run.
-- Node floor is 22 (`engines`), verified on 24: tseslint's supported range
-  is `^18.18.0 || ^20.9.0 || >=21.1.0`, so the floor holds with margin. A
-  team pinning node via Volta adds its own `volta` block — deliberately not
-  in the template so the pin belongs to the team using it.
+- The typescript range trails the TypeScript majors, because tseslint's
+  support window sets its upper end. Widen it when a typescript-eslint bump
+  widens the window.
+- `engines` (Node 22 and newer) is a new project's default, the floor the
+  pinned tools support. CI reads the Node version from package.json, so a
+  project's own `engines` or `volta` entry decides what runs.
 
 ### Accepted gaps — signals no gate in this stack can catch
 

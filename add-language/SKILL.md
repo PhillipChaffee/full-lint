@@ -46,7 +46,10 @@ never from blog lore:
 4. The coverage gate: the tool that produces coverage, its fail-under switch
    or the command-line idiom that reproduces one, and whether branch coverage
    exists (record the answer either way).
-5. The formatter and its check-mode flag, and the pinned-toolchain mechanism.
+5. The formatter and its check-mode flag, and the file in which a project
+   declares its language version (go.mod, `.python-version`, ...). The project
+   owns that version: the folder reads it and never sets, raises or gates it.
+   Record which language versions the pinned tools support.
 6. The hygiene and supply-chain families the ecosystem supports: spell
    check, secret scanning, dependency advisories, license compliance, unused
    dependencies, import-layer contracts, markdown and link hygiene, and
@@ -74,6 +77,8 @@ lowercase):
   the README commands (lint with warnings fatal where the toolchain supports
   deny, type check, format check, tests, and the coverage gate that fails
   under 95).
+  CI takes the language version from the project's own declaration file, so
+  no version literal appears in the workflow, a config or a gate.
 - `run-gates.sh` — the local runner for every gate in the folder: all
   PR-blocking gates in parallel, one pass or fail line per gate, and a gate
   list that matches the CI steps.
@@ -85,7 +90,8 @@ lowercase):
   (`name` = the folder name, lowercase-and-hyphens; `description` third person,
   under 1024 chars), and `templates/` carrying byte-identical copies of every
   canonical config file. The SKILL.md must instruct the agent to (a) copy
-  templates, (b) substitute the project name only where marked, (c) run all
+  templates, (b) substitute the project name only where marked and
+  keep the language version the project already uses, (c) run all
   README gates before the first commit, and (d) fail loudly rather than
   proceed when a tool chain cannot be installed.
 

@@ -8,10 +8,9 @@ permissions:
   contents: read
 jobs:
   code:
+    # The project owns its Xcode, and so its Swift: name a runner that has it.
     runs-on: xcode-27
     timeout-minutes: 30
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Install pinned code tools
@@ -20,7 +19,7 @@ jobs:
           echo "$RUNNER_TEMP/swift-tools" >> "$GITHUB_PATH"
       - name: Test the iOS package
         run: |
-          IOS_SIMULATOR_ID=$(xcrun simctl create adapter-ci com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          IOS_SIMULATOR_ID=$(xcrun simctl create adapter-ci com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)
           SWIFT_SCHEME=$(swift package describe --type json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
           export IOS_SIMULATOR_ID SWIFT_SCHEME
           ./run-gates.sh code

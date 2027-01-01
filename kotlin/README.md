@@ -21,7 +21,9 @@ gate exited nonzero. Both tests together covered 5/5 lines, 2/2 branches,
 
 ## Local verification
 
-Run `./run-gates.sh code` with JDK 21, compile SDK 37 and the pinned tools,
+The project owns its Kotlin, JVM target, JDK and compile SDK versions. The
+template's values are examples, and the proof above ran on JDK 21 and compile
+SDK 37. Run `./run-gates.sh code` with the project's versions and the pinned tools,
 then run `./run-gates.sh hygiene` on Linux. The [workflow](ci.yml) installs
 the tools and boots the test emulator. The gate uses the connected-device
 report for authored Android APIs. A local JVM run cannot exercise those APIs.

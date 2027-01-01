@@ -2,14 +2,14 @@
 // is the baseline; every flag beyond it carries its known ownership cost in a
 // comment here, and the trade-offs are told in full in README.md.
 //
-// The pin that makes this deterministic lives in the devDependencies of
-// package.json (typescript is pinned exactly, not ranged), for the same reason
-// rust/ pins a rust-toolchain channel: a newer compiler turns CI red on a
-// commit that changed nothing, and that signal trains people to ignore red.
+// The project owns its TypeScript version, `target` and `lib`. package.json
+// ranges typescript over what typescript-eslint supports, and the committed
+// lockfile holds the one version CI runs. Every flag here exists from 5.6 on;
+// an older compiler rejects the ones it lacks (TS5023, TS6046), so drop those.
 {
   "compilerOptions": {
-    "target": "es2022", // Node 22 (engines, package.json) understands it as-is
-    "lib": ["ES2022"], // no DOM: this is Node-baseline TS, not a web bundle
+    "target": "es2022", // a new project's default; an existing project keeps its own
+    "lib": ["ES2022"], // as `target`; no DOM: this is Node-baseline TS, not a web bundle
     "module": "preserve", // keeps ESM/CJS syntax as authored; implies bundler resolution below
     "moduleResolution": "bundler", // resolves the way a bundler plus vitest do; `preserve` already implies it, restated for determinism
     "strict": true, // the baseline below which the compiler is not the strict baseline

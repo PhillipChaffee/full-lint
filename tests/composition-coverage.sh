@@ -5,7 +5,6 @@ root="$(cd "$(dirname "$0")/.." && pwd -P)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cp -R "$root/tests/fixtures/rust-browser-typescript/." "$work/"
-cp "$root/rust/rust-toolchain.toml" "$work/"
 cd "$work"
 git init -q
 cargo generate-lockfile --offline

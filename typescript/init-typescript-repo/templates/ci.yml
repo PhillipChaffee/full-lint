@@ -20,11 +20,11 @@ jobs:
     timeout-minutes: 20  # bounds a hung network gate; GitHub's default is 360
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      # Node 22 is the engines floor; 24 is the Active LTS the template is
-      # verified against. Pin the major so a runner default cannot drift.
+      # The project owns its Node version: volta.node, then engines.node, in
+      # package.json. Point this at .nvmrc if the project declares it there.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
-          node-version: 24
+          node-version-file: package.json
           cache: npm
       # The one npm install that may run package lifecycle scripts; the
       # committed lockfile (sha512 integrity via lockfile-lint) bounds the

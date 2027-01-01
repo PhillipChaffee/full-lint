@@ -56,11 +56,9 @@ edit() {
 fresh_repo
 check "fresh manifest has no managed block" 1 'no full-lint managed block' sync --check
 check "fresh manifest misses the lints opt-in" 1 'does not inherit the workspace lints' sync --check
-check "fresh repo misses rust-toolchain.toml" 1 'rust-toolchain.toml: error: missing' sync --check
 check "sync writes the managed files" 0 'wrote Cargo.toml' sync
 check "synced repo passes" 0 'match full-lint' sync --check
 cp "$work/repo/Cargo.toml" "$work/synced.toml"
-cp "$work/repo/rust-toolchain.toml" "$work/synced-toolchain.toml"
 check "second sync writes nothing" 0 EMPTY sync
 cmp -s "$work/repo/Cargo.toml" "$work/synced.toml" || fail "second sync changed Cargo.toml"
 grep -qx 'workspace = true' "$work/repo/Cargo.toml" || fail "sync did not add [lints] workspace = true"
@@ -108,13 +106,13 @@ check "manifest without [lints] fails" 1 'does not inherit the workspace lints' 
 check "sync appends [lints]" 0 'wrote Cargo.toml' sync
 check "and the result passes" 0 'match full-lint' sync --check
 
-edit '/^components = /a targets = ["wasm32-unknown-unknown"]  # exception: the crate ships a wasm build' rust-toolchain.toml
-check "toolchain exception passes with a warning" 0 'warning: rust-toolchain.toml:[0-9]+: exception: \[toolchain\] targets' sync --check
-edit 's/^channel = .*/channel = "1.90.0"/' rust-toolchain.toml
-check "changed toolchain channel fails" 1 'rust-toolchain.toml:[0-9]+: error: changed: \[toolchain\] channel' sync --check
-check "toolchain sync keeps the exception" 0 'wrote rust-toolchain.toml' sync
-grep -q '^targets = \["wasm32-unknown-unknown"\]  # exception: the crate ships a wasm build$' "$work/repo/rust-toolchain.toml" || fail "toolchain sync lost the exception"
-grep -q '^channel = "1.98.0"$' "$work/repo/rust-toolchain.toml" || fail "toolchain sync did not reset the channel"
+# The Rust version is the project's: full-lint neither writes nor checks it.
+[[ ! -e "$work/repo/rust-toolchain.toml" ]] || fail "sync wrote a rust-toolchain.toml"
+printf '[toolchain]\nchannel = "1.90.0"\n' >"$work/repo/rust-toolchain.toml"
+cp "$work/repo/rust-toolchain.toml" "$work/own-toolchain.toml"
+check "the project's own toolchain channel passes" 0 'match full-lint' sync --check
+check "sync has nothing to say about it" 0 EMPTY sync
+cmp -s "$work/repo/rust-toolchain.toml" "$work/own-toolchain.toml" || fail "sync changed rust-toolchain.toml"
 
 printf 'jobs:\n  mutation:\n    uses: PhillipChaffee/full-lint/.github/workflows/rust-mutation.yml@%s\n' 2222222222222222222222222222222222222222 >"$work/repo/.github/workflows/mutation.yml"
 check "disagreeing pins fail" 1 'pin different full-lint commits' sync --check

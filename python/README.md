@@ -104,9 +104,9 @@ Beyond strict:
 - `warn_unreachable = true` — mypy's docs say explicitly it is NOT part of
   strict. Dead branches and redundant conditions become errors after type
   analysis.
-- `python_version = "3.12"` — the default is the running interpreter; pinned
-  to the requires-python floor so the type scale does not drift between dev
-  machines.
+- No `python_version`: the project owns its Python version, and mypy's default
+  is the running interpreter. `.python-version` sets that interpreter for CI
+  and the venv, so the type scale does not drift between dev machines.
 
 Known-flaky beyond-strict flags, documented here instead of enabled:
 
@@ -502,14 +502,19 @@ your_package.core is not allowed to import your_package.api:
 ### Hygiene — lockfile integrity (hash-pinned installs)
 
 `requirements-lock.txt` pins the full install set with sha256 hashes
-(generated from `requirements.in` with pip-tools). The gate installs it with
-`--require-hashes`, so any missing or wrong hash fails (pip 25.x docs).
+(generated from `requirements.in`). It is a universal lock: environment
+markers pick the right set, so one file installs on Python 3.10 through 3.14
+and the project's version never has to match the one that compiled it. The
+gate installs it with `--require-hashes`, so any missing or wrong hash fails
+(pip 25.x docs).
 
 ```bash
 pip install --require-hashes --dry-run -r requirements-lock.txt
 ```
 
-Remedy: regenerate the lock with pip-compile and commit it with the version
+Remedy: regenerate the lock with
+`uv pip compile --universal --python-version 3.10 --generate-hashes
+requirements.in -o requirements-lock.txt` and commit it with the version
 bumps; never add a package without its hash. Measured wall time: 6.6s for
 the compile, seconds for the dry-run install. THE GATE IS TESTED: a clean
 lockfile exits 0; a lockfile missing one hash fails:

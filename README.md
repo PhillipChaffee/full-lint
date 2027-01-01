@@ -34,7 +34,6 @@ init: wrote .github/workflows/full-lint.yml
 init: wrote .github/workflows/full-lint-mutation.yml
 init: wrote gates
 sync: wrote Cargo.toml
-sync: wrote rust-toolchain.toml
 ```
 
 Then install the tools, run the gates, and commit:
@@ -60,7 +59,6 @@ That is the whole setup. CI runs the same `./gates` you run locally.
 | `.github/workflows/full-lint-mutation.yml` | nightly mutation testing |
 | `.gitlab-ci.yml` | on GitLab instead: one `include:` with an integrity hash |
 | `Cargo.toml` | a marked block holding the lint tables |
-| `rust-toolchain.toml` | the pinned Rust version |
 
 Options:
 
@@ -88,13 +86,16 @@ npm, and Python 3.
 ```
 
 **Upgrading** is the install command again. It moves every pin to the new
-commit and rewrites the managed files:
+commit and rewrites the managed block:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
 ```
 
 ## 🎛️ Changing a default
+
+**Language version.** It is yours in every language. full-lint reads the
+version your project declares and never changes it or fails a gate over it.
 
 **Tool configs.** Put a file with the tool's usual name in your repo and it
 replaces full-lint's copy. Every run reports it, so an override is never

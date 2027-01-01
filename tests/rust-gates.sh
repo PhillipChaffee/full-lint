@@ -59,12 +59,15 @@ echo '// TODO: ours' >>"$work/repo/src/lib.rs"
 check "todo-policy still fails on the repo's own source" 1 'src/lib\.rs:2:// TODO: ours' 'vendor/' todo-policy
 
 # Parallel cargo gates on a fresh machine each start rustup's install of the
-# pinned toolchain into one download dir, and the installs collide; the
-# runner installs it once, before any gate starts.
+# project's toolchain into one download dir, and the installs collide; the
+# runner installs it once, before any gate starts. It names no version: the
+# project's rust-toolchain.toml, or rustup's default, decides.
 echo 'fn clean() {}' >"$work/repo/src/lib.rs"
-check "no toolchain file, no install" 0 'PASS  todo-policy' 'rustup args' todo-policy
-printf '[toolchain]\nchannel = "1.98.0"\n' >"$work/repo/rust-toolchain.toml"
-check "the pinned toolchain installs before the gates start" 0 'rustup args: toolchain install[[:space:]]*$' '' todo-policy
+check "the active toolchain installs before the gates start" 0 'rustup args: toolchain install --no-self-update$' '' todo-policy
+check "with the components the gates run" 0 'rustup args: component add clippy rustfmt llvm-tools-preview$' '' todo-policy
+# shellcheck disable=SC2016 # the stand-in expands $1, not this script
+printf '#!/usr/bin/env bash\n[[ "$1" != component ]]\n' >"$work/fakes/rustup"
+check "a toolchain that takes no components still runs the gates" 0 'PASS  todo-policy' '' todo-policy
 
 if [[ "$failures" -gt 0 ]]; then
 	echo "$failures rust gate test(s) failed"

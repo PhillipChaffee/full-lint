@@ -33,3 +33,6 @@ function checkJob(name, gates, expectedDirectory) {
 
 checkJob("test", code, directory);
 checkJob("hygiene", hygiene, ".");
+// setup-node resolves this input from the repository root, not the job's directory.
+const setupNode = document.jobs.test.steps.find(({ uses }) => uses?.startsWith("actions/setup-node@"));
+assert.equal(setupNode.with["node-version-file"], `${directory}/package.json`);

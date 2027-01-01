@@ -23,7 +23,7 @@ usage: ./gates [gate-or-group...] [--serial]
   --serial         run one gate at a time with live output
   list             print the gates and any config overrides
   fix              apply the formatters
-  sync             rewrite the managed files to match this full-lint commit
+  sync             rewrite the managed block to match this full-lint commit
   sync --check     report drift without writing (the sync-check gate)
   tools [group]    install the pinned tools (all groups, or code/hygiene/mutation)
   mutation         run the mutation-testing gate

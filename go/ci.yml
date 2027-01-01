@@ -1,8 +1,7 @@
 # The CI gates for a strict Go repository: the same commands the README runs,
-# and nothing else. Keep GOTOOLCHAIN in sync with the `toolchain` line in
-# go.mod — the exact pin matters because a newer bundled toolchain would
-# otherwise win over a lower go.mod floor and the lint output would drift
-# between a local run and CI (go.dev/doc/toolchain).
+# and nothing else. The project owns its Go version: its code compiles here
+# on the version go.mod names. Locally that version is a minimum, and a newer
+# installed Go is used as it is (go.dev/doc/toolchain).
 permissions:
   contents: read  # least privilege: no step in this workflow writes to the repo (GitHub secure-use reference)
 name: CI
@@ -11,9 +10,6 @@ on:
   push:
     branches: [main]
   pull_request:
-
-env:
-  GOTOOLCHAIN: go1.27.1
 
 jobs:
   gates:
@@ -24,26 +20,32 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      # Any go >= 1.21 bootstraps the pinned toolchain from GOTOOLCHAIN; a
-      # runner presence check is unnecessary but `stable` keeps this step
-      # working across runner images.
+      # Two Go installs. The current stable one builds the linter and runs
+      # `go mod tidy -diff`, which older Go versions cannot do. The project's
+      # own, from go.mod, then runs every gate that compiles the code.
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff  # v5
         with:
           go-version: stable
-          cache: true
+          cache: false
       # Pinned install, same command the README documents — no third-party
       # installer action in the supply chain.
       - name: Install golangci-lint (pinned)
         run: |
           go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # The go-native unused-dependency gate: -diff fails when the module
+      # files and the imports disagree (go.dev/ref/mod#go-mod-tidy).
+      - run: go mod tidy -diff
+      # The version on go.mod's `go` line; from 1.21 on, the go command
+      # fetches the `toolchain` line's version when that one is newer.
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff  # v5
+        with:
+          go-version-file: go.mod
+          cache: true
       # The schema check the runner runs as its "schema" gate: a made-up
       # settings key fails here, before the linters run.
       - run: golangci-lint config verify
       - run: go build ./...
-      # The go-native unused-dependency gate: -diff fails when the module
-      # files and the imports disagree (go.dev/ref/mod#go-mod-tidy).
-      - run: go mod tidy -diff
       # gofumpt is a gofmt superset, so this check covers gofmt; the
       # formatters section of .golangci.yml is NOT checked by `run` (v2
       # behavior), which is why fmt has its own step.

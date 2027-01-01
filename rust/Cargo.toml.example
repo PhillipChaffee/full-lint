@@ -32,7 +32,7 @@ all = "deny"
 # overridden by higher ones).
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
-nursery = { level = "warn", priority = -1 }   # experimental; the pin makes its emission deterministic
+nursery = { level = "warn", priority = -1 }   # experimental; a toolchain pin in the repo makes its emission deterministic
 cargo = { level = "warn", priority = -1 }     # lints the manifest itself (wildcard dependencies and friends); cheap group, no code noise
 
 # --- group exceptions carry reasons; start empty and add them as they fire

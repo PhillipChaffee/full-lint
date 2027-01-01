@@ -34,6 +34,7 @@ MUTANTS_VERSION=27.1.0
 # two-week minimum age, so a bad release has had time to be yanked.
 LLVM_COV_VERSION=0.9.0
 ARBORIST_VERSION=0.2.1
+ARBORIST_RUST=1.98.0 # builds arborist only; the project's own Rust may be older than its dependencies allow
 MARKDOWNLINT_VERSION=0.23.2
 JSCPD_VERSION=5.2.0
 YAMLLINT_VERSION=1.38.0
@@ -160,7 +161,8 @@ install_tool() {
 	arborist)
 		# arborist ships no release binaries; --locked builds the published
 		# lockfile, and its self-updater stays dormant on the analysis path.
-		cargo install --quiet --locked --version "$ARBORIST_VERSION" --root "$dest" arborist-cli
+		rustup toolchain install "$ARBORIST_RUST" --profile minimal --no-self-update
+		cargo "+$ARBORIST_RUST" install --quiet --locked --version "$ARBORIST_VERSION" --root "$dest" arborist-cli
 		;;
 	markdownlint-cli2) from_npm markdownlint-cli2 "$MARKDOWNLINT_VERSION" ;;
 	jscpd) from_npm jscpd "$JSCPD_VERSION" ;;

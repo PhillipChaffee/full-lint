@@ -1,4 +1,4 @@
-# Managed-file drift check and sync. A managed TOML file is a list of
+# Managed-block drift check and sync. A managed TOML block is a list of
 # entries keyed by (section, key) with a normalized value (the text after
 # `=`, comment stripped, whitespace trimmed). Each consumer entry is one of:
 #   match      canonical key, canonical value
@@ -12,21 +12,18 @@
 
 DRIFT_BEGIN='# >>> full-lint managed (./gates sync rewrites this block; add a line with "# exception: <reason>" to extend it)'
 DRIFT_END='# <<< full-lint managed'
-DRIFT_FILE_HEADER='# full-lint managed (./gates sync rewrites this file; add a line with "# exception: <reason>" to extend it)'
 
-# Managed-file table: (mode, consumer file, canonical path in full-lint).
-# mode "block" manages the marked block inside a file the consumer owns
-# (Cargo.toml), "file" manages the whole file. A block file whose canonical
-# carries workspace lints must also opt every package in with
-# `[lints] workspace = true`, or cargo applies none of them.
-managed_modes=()
+# Managed-file table: (consumer file, canonical path in full-lint). Each row
+# manages the marked block inside a file the consumer owns (Cargo.toml). A
+# file whose canonical carries workspace lints must also opt every package in
+# with `[lints] workspace = true`, or cargo applies none of them. The
+# language version never belongs in this table: the consumer owns it.
 managed_files=()
 managed_canon=()
 
 managed() {
-	managed_modes+=("$1")
-	managed_files+=("$2")
-	managed_canon+=("$FULL_LINT_ROOT/$3")
+	managed_files+=("$1")
+	managed_canon+=("$FULL_LINT_ROOT/$2")
 }
 
 # Emits tab-separated records on stdout, one per finding or rendered line:
@@ -97,28 +94,26 @@ FNR == NR {
 	next
 }
 {
-	if (mode == "block") {
-		if (index($0, begin) == 1) {
-			nbegin++
-			inblock = 1
-			print "B\t" FNR
-			bline = FNR
-			sec = ""
-			next
+	if (index($0, begin) == 1) {
+		nbegin++
+		inblock = 1
+		print "B\t" FNR
+		bline = FNR
+		sec = ""
+		next
+	}
+	if (inblock && index($0, end) == 1) { inblock = 0; ended = 1; print "Z\t" FNR; next }
+	if (!inblock) {
+		parse($0)
+		if (KIND == "header") outsec = SEC
+		if (KIND == "header" && (SEC in secseen)) {
+			print "E\t" FNR "\t[" SEC "] is outside the managed block; put the block markers around the existing lint tables, mark each line full-lint does not carry with \"# exception: <reason>\", then run ./gates sync"
+			print "O\t" FNR
 		}
-		if (inblock && index($0, end) == 1) { inblock = 0; ended = 1; print "Z\t" FNR; next }
-		if (!inblock) {
-			parse($0)
-			if (KIND == "header") outsec = SEC
-			if (KIND == "header" && (SEC in secseen)) {
-				print "E\t" FNR "\t[" SEC "] is outside the managed block; put the block markers around the existing lint tables, mark each line full-lint does not carry with \"# exception: <reason>\", then run ./gates sync"
-				print "O\t" FNR
-			}
-			if (KIND == "header" && SEC == "package") haspkg = 1
-			if (KIND == "header" && SEC == "lints") haslints = 1
-			if (KIND == "key" && outsec == "lints" && KEY == "workspace" && VAL == "true") lintsws = 1
-			next
-		}
+		if (KIND == "header" && SEC == "package") haspkg = 1
+		if (KIND == "header" && SEC == "lints") haslints = 1
+		if (KIND == "key" && outsec == "lints" && KEY == "workspace" && VAL == "true") lintsws = 1
+		next
 	}
 	parse($0)
 	if (KIND == "blank") next
@@ -153,18 +148,16 @@ FNR == NR {
 	print "N\tdropped " where " (no exception marker)"
 }
 END {
-	if (mode == "block") {
-		if (nbegin == 0) print "E\t1\tno full-lint managed block; ./gates sync appends it"
-		if (nbegin > 1) print "E\t1\tmore than one full-lint managed block"
-		if (nbegin > 0 && !ended) print "E\t" bline "\tthe managed block has no end marker (" end ")"
-		if (haspkg && !lintsws) print "E\t1\t[package] does not inherit the workspace lints; add [lints] with workspace = true"
-		print "P\t" (haspkg && !haslints ? 1 : 0)
-	}
-	for (i = 1; i <= nckey && (mode != "block" || nbegin > 0); i++) {
+	if (nbegin == 0) print "E\t1\tno full-lint managed block; ./gates sync appends it"
+	if (nbegin > 1) print "E\t1\tmore than one full-lint managed block"
+	if (nbegin > 0 && !ended) print "E\t" bline "\tthe managed block has no end marker (" end ")"
+	if (haspkg && !lintsws) print "E\t1\t[package] does not inherit the workspace lints; add [lints] with workspace = true"
+	print "P\t" (haspkg && !haslints ? 1 : 0)
+	for (i = 1; i <= nckey && nbegin > 0; i++) {
 		id = ckeys[i]
 		if (!(id in seen)) {
 			split(id, parts, SUBSEP)
-			print "E\t" (bline ? bline : 1) "\tmissing: [" parts[1] "] " parts[2] " = " canon[id]
+			print "E\t" bline "\tmissing: [" parts[1] "] " parts[2] " = " canon[id]
 		}
 	}
 	for (i = 1; i <= nsec; i++) {
@@ -182,12 +175,12 @@ END {
 AWK
 
 drift_records() {
-	awk -v mode="$1" -v begin="$DRIFT_BEGIN" -v end="$DRIFT_END" "$DRIFT_AWK" "$2" "$3"
+	awk -v begin="$DRIFT_BEGIN" -v end="$DRIFT_END" "$DRIFT_AWK" "$1" "$2"
 }
 
 # Prints findings for one managed file; returns 1 on any error.
 drift_check_file() {
-	local mode=$1 file=$2 canon=$3 kind line msg rc=0
+	local file=$1 canon=$2 kind line msg rc=0
 	if [[ ! -f "$file" ]]; then
 		echo "$file: error: missing; ./gates sync writes it"
 		return 1
@@ -205,53 +198,41 @@ drift_check_file() {
 			fi
 			;;
 		esac
-	done < <(drift_records "$mode" "$canon" "$file")
+	done < <(drift_records "$canon" "$file")
 	return "$rc"
 }
 
 drift_sync_file() {
-	local mode=$1 file=$2 canon=$3 tmp records b z
+	local file=$1 canon=$2 tmp records b z
 	tmp="$(mktemp)"
-	if [[ "$mode" == "file" ]]; then
-		if [[ -f "$file" ]]; then
-			records="$(drift_records file "$canon" "$file")"
-		else
-			records="$(drift_records file "$canon" /dev/null)"
-		fi
-		{
-			echo "$DRIFT_FILE_HEADER"
-			awk -F'\t' '$1 == "R" { sub(/^R\t/, ""); print }' <<<"$records"
-		} >"$tmp"
-	else
-		[[ -f "$file" ]] || : >"$file"
-		records="$(drift_records block "$canon" "$file")"
-		# Appending a block beside tables of the same name would leave a
-		# manifest cargo rejects as a duplicate key.
-		if grep -q $'^O\t' <<<"$records"; then
-			awk -F'\t' -v f="$file" '$1 == "E" && /outside the managed block/ { print "sync: " f ":" $2 ": error: " $3 }' <<<"$records" >&2
-			rm -f "$tmp"
-			return 1
-		fi
-		b="$(awk -F'\t' '$1 == "B" { print $2; exit }' <<<"$records")"
-		z="$(awk -F'\t' '$1 == "Z" { print $2; exit }' <<<"$records")"
-		{
-			if [[ -n "$b" && -n "$z" ]]; then
-				head -n "$((b - 1))" "$file"
-			else
-				cat "$file"
-				[[ -s "$file" ]] && echo
-			fi
-			echo "$DRIFT_BEGIN"
-			awk -F'\t' '$1 == "R" { sub(/^R\t/, ""); print }' <<<"$records"
-			echo "$DRIFT_END"
-			if [[ -n "$b" && -n "$z" ]]; then
-				tail -n "+$((z + 1))" "$file"
-			fi
-			if grep -q $'^P\t1$' <<<"$records"; then
-				printf '\n[lints]\nworkspace = true\n'
-			fi
-		} >"$tmp"
+	[[ -f "$file" ]] || : >"$file"
+	records="$(drift_records "$canon" "$file")"
+	# Appending a block beside tables of the same name would leave a
+	# manifest cargo rejects as a duplicate key.
+	if grep -q $'^O\t' <<<"$records"; then
+		awk -F'\t' -v f="$file" '$1 == "E" && /outside the managed block/ { print "sync: " f ":" $2 ": error: " $3 }' <<<"$records" >&2
+		rm -f "$tmp"
+		return 1
 	fi
+	b="$(awk -F'\t' '$1 == "B" { print $2; exit }' <<<"$records")"
+	z="$(awk -F'\t' '$1 == "Z" { print $2; exit }' <<<"$records")"
+	{
+		if [[ -n "$b" && -n "$z" ]]; then
+			head -n "$((b - 1))" "$file"
+		else
+			cat "$file"
+			[[ -s "$file" ]] && echo
+		fi
+		echo "$DRIFT_BEGIN"
+		awk -F'\t' '$1 == "R" { sub(/^R\t/, ""); print }' <<<"$records"
+		echo "$DRIFT_END"
+		if [[ -n "$b" && -n "$z" ]]; then
+			tail -n "+$((z + 1))" "$file"
+		fi
+		if grep -q $'^P\t1$' <<<"$records"; then
+			printf '\n[lints]\nworkspace = true\n'
+		fi
+	} >"$tmp"
 	awk -F'\t' -v f="$file" '$1 == "N" { print "sync: " f ": " $2 }' <<<"$records"
 	if [[ -f "$file" ]] && cmp -s "$tmp" "$file"; then
 		rm -f "$tmp"
@@ -302,7 +283,7 @@ stub_check() {
 drift_check() {
 	local i rc=0
 	for i in "${!managed_files[@]}"; do
-		drift_check_file "${managed_modes[$i]}" "${managed_files[$i]}" "${managed_canon[$i]}" || rc=1
+		drift_check_file "${managed_files[$i]}" "${managed_canon[$i]}" || rc=1
 	done
 	if [[ "$rc" -eq 0 ]] && declare -F lang_check_members >/dev/null; then
 		lang_check_members || rc=1
@@ -310,7 +291,7 @@ drift_check() {
 	pin_check || rc=1
 	stub_check || rc=1
 	if [[ "$rc" -eq 0 ]]; then
-		echo "sync-check: managed files, pins and the gates stub match full-lint"
+		echo "sync-check: managed blocks, pins and the gates stub match full-lint"
 	fi
 	return "$rc"
 }
@@ -318,7 +299,7 @@ drift_check() {
 drift_sync() {
 	local i rc=0
 	for i in "${!managed_files[@]}"; do
-		drift_sync_file "${managed_modes[$i]}" "${managed_files[$i]}" "${managed_canon[$i]}" || rc=1
+		drift_sync_file "${managed_files[$i]}" "${managed_canon[$i]}" || rc=1
 	done
 	if [[ -f gates ]] && ! cmp -s gates "$FULL_LINT_ROOT/consumer/gates"; then
 		cp "$FULL_LINT_ROOT/consumer/gates" gates

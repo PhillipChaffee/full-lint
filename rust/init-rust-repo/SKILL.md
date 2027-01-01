@@ -5,7 +5,7 @@ description: >-
   reference to one pinned full-lint commit, not by copying configs: a committed
   ./gates stub, caller workflows for full-lint's reusable GitHub workflows (and a
   GitLab include when the repo lives on GitLab), and the managed Cargo.toml lint
-  block and rust-toolchain.toml. The gates are clippy pedantic/nursery/cargo plus
+  block. The repo keeps its own Rust version. The gates are clippy pedantic/nursery/cargo plus
   restriction picks, the rustdoc stable group and missing_docs denied, arborist
   cognitive complexity at 15, a 1000 effective-line file cap, cargo llvm-cov at
   >=95% on lines, regions and functions, cargo-deny, cargo-shear, and the shared
@@ -29,7 +29,7 @@ piece; the steps below assume that reasoning and only record the work.
 
 - Linux x86_64 for `./gates tools` (the pinned binaries are Linux x86_64
   assets; the install script refuses elsewhere).
-- `git`, `curl`, `rustup` (it honors `rust-toolchain.toml`), Node.js with
+- `git`, `curl`, `rustup` 1.28 or newer, Node.js with
   npm, and Python 3.11 or newer with `venv` (markdownlint-cli2, jscpd and yamllint
   install through them).
 - You know the target directory, the package name, and whether the repo is
@@ -42,9 +42,11 @@ piece; the steps below assume that reasoning and only record the work.
    checks: `description`, `license`, `repository`, `readme`, `keywords`,
    `categories`.
 2. Run full-lint's installer from the repository root. It pins the newest
-   `v*` tag's commit (main while no tag exists), writes `./gates`, the CI
-   files and `rust-toolchain.toml`, and adds the managed
-   `[workspace.lints]` block and `[lints] workspace = true` to Cargo.toml:
+   `v*` tag's commit (main while no tag exists), writes `./gates` and the CI
+   files, and adds the managed `[workspace.lints]` block and
+   `[lints] workspace = true` to Cargo.toml. It leaves the Rust version
+   alone: never add or change `rust-toolchain.toml`, `rust-version` or
+   `edition` to make a gate pass.
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/PhillipChaffee/full-lint/main/install.sh | bash
@@ -63,7 +65,7 @@ piece; the steps below assume that reasoning and only record the work.
    `test-package` and defaults to mutating and testing the whole workspace.
    Set `[lints] workspace = true` in every member manifest. Commit the
    resolver lock before running the gates.
-4. Edit neither managed file by hand except to add a line with a trailing
+4. Edit the managed block by hand only to add a line with a trailing
    `# exception: <reason>`; a changed or removed canonical line fails
    `sync-check`.
 5. `./gates tools`, then `./gates`. Make every gate pass or fail for a
@@ -86,7 +88,7 @@ piece; the steps below assume that reasoning and only record the work.
     `![coverage](https://coveralls.io/github/OWNER/REPO/badge.svg?branch=main)`
     with OWNER/REPO replaced by the GitHub slug.
 9. Commit everything in one bootstrap commit: `gates`, the CI files,
-    Cargo.toml, Cargo.lock, rust-toolchain.toml, the sources, AGENTS.md.
+    Cargo.toml, Cargo.lock, the sources, AGENTS.md.
 
 # Gates
 
@@ -101,4 +103,4 @@ piece; the steps below assume that reasoning and only record the work.
 
 Run the installer again (with `--ref` for a specific version). It moves the
 SHA and tag comment in every CI file, updates the GitLab `integrity`,
-refreshes `./gates` and rewrites the managed files. Then run `./gates`.
+refreshes `./gates` and rewrites the managed block. Then run `./gates`.

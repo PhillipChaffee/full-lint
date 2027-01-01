@@ -7,11 +7,12 @@
 # The two placeholders to adapt on init: `name` under [project] and the
 # `--cov=<your_package>` token under [tool.pytest.ini_options]. Both are the
 # same token on purpose, so `grep your_package` finds every adaptation point.
+# `requires-python` is the project's own floor; replace the example value.
 
 [project]
 name = "your_package"               # REPLACE with the project name (adapted together with --cov below)
 version = "0.1.0"                   # REPLACE: whatever holds until real versioning arrives
-requires-python = ">=3.12"          # the floor every gate must hold on; ruff also infers its target-version from this line
+requires-python = ">=3.12"          # REPLACE with the floor the project supports, matching .python-version; ruff infers its target-version from this line
 
 [tool.ruff]
 line-length = 100                   # 88 is ruff's default; 100 is a deliberate widening — the formatter wraps code to it and E501 flags what wrapping cannot touch (long strings, comments)
@@ -111,9 +112,8 @@ warn_unreachable = true
 # analysis. Flaky beyond-strict candidates (disallow_any_explicit,
 # disallow_any_expr, disallow_any_unimported) are documented in the README
 # instead of enabled.
-python_version = "3.12"
-# Default is the running interpreter's version; pinned to the
-# requires-python floor so the type scale does not drift with each dev's env.
+# No python_version: mypy checks against the running interpreter, which
+# .python-version sets for CI and the venv alike.
 
 [tool.pytest.ini_options]
 # The pytest-cov documented idiom (config docs): --cov=<package> measures

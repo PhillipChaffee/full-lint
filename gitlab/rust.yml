@@ -10,9 +10,10 @@
 # from .gitlab-ci.yml, so GitLab runs the same commands as GitHub and a
 # workstation.
 
-# The image's Rust matches rust/rust-toolchain.toml (1.98.0), so rustup
-# only adds the pinned components. Pinned by the multi-arch index digest
-# read from Docker Hub, so a retagged image cannot change what runs.
+# The image supplies rustup and a default Rust for a repo that names none; a
+# repo's own rust-toolchain.toml wins, and rustup installs that version.
+# Pinned by the multi-arch index digest read from Docker Hub, so a retagged
+# image cannot change what runs.
 .full-lint-rust:
   image: rust:1.98.0-trixie@sha256:620dbcd124499c59e2406d3741574b5c5838cf9eb9656f0c3a03948f79b02959
   # No cache: GitLab caches only paths inside the project dir, and every

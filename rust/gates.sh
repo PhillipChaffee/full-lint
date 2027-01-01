@@ -8,10 +8,13 @@
 # warnings then fail the build).
 
 # Run once before any gate starts. On a fresh machine every parallel cargo
-# gate would start rustup's install of the pinned toolchain into the same
+# gate would start rustup's install of the project's toolchain into the same
 # download dir, and the installs collide ("could not rename 'downloaded'
-# file"). With no argument, rustup 1.28+ installs what rust-toolchain.toml
-# names.
+# file"). The project owns its Rust version, so no version is named here:
+# with no argument, rustup 1.28+ installs what rust-toolchain.toml names, or
+# keeps the installed default. The components are the ones the gates run. A
+# linked toolchain takes no components, so a failed add warns here and the
+# gate that misses one fails on its own.
 lang_init_check() {
 	if [[ ! -f Cargo.toml ]]; then
 		echo "init: no Cargo.toml in $PWD; run cargo init first" >&2
@@ -24,8 +27,10 @@ lang_check_members() {
 }
 
 prepare_gates() {
-	if [[ -f rust-toolchain.toml ]] && command -v rustup >/dev/null; then
-		rustup toolchain install
+	if command -v rustup >/dev/null; then
+		rustup toolchain install --no-self-update || return 1
+		rustup component add clippy rustfmt llvm-tools-preview ||
+			echo "warning: could not add clippy, rustfmt and llvm-tools-preview to the active toolchain" >&2
 	fi
 }
 
@@ -40,8 +45,7 @@ config_add deny.toml rust/deny.toml
 config_add clippy.toml rust/clippy.toml
 config_add .clippy.toml rust/clippy.toml
 
-managed block Cargo.toml rust/Cargo.toml.example
-managed file rust-toolchain.toml rust/rust-toolchain.toml
+managed Cargo.toml rust/Cargo.toml.example
 
 # vendor/ holds third-party sources (`cargo vendor` output, patched forks)
 # that this repo reviews against upstream, not against these gates. Every

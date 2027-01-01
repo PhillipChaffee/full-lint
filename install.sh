@@ -7,7 +7,7 @@
 #
 # It resolves the ref to a commit, fetches that commit into the cache the
 # ./gates stub reads, and hands over to its `full-lint <lang> init`, which
-# writes the stub, the CI files and the managed files. Nothing is committed.
+# writes the stub, the CI files and the managed block. Nothing is committed.
 # FULL_LINT_DIR=<checkout> installs from that checkout instead of fetching.
 set -euo pipefail
 

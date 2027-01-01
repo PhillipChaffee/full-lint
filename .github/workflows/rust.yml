@@ -53,8 +53,8 @@ jobs:
           sudo apt-get update
           # shellcheck disable=SC2086 # one word per package, split on purpose
           sudo apt-get install -y $PACKAGES
-      # rustup reads rust-toolchain.toml (channel, components incl.
-      # llvm-tools-preview) on the first cargo call; no toolchain step needed.
+      # rustup reads the caller's own rust-toolchain.toml, or keeps the
+      # runner's default Rust when there is none. ./gates adds the components.
       # ~/.cache/full-lint holds the fetched full-lint commit and the pinned
       # tools (arborist builds from source, about a minute uncached).
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6  # v2

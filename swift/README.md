@@ -1,7 +1,10 @@
 # Swift iOS adapter profile
 
 Install with [init-swift-repo](init-swift-repo/SKILL.md). The profile targets
-SwiftPM library targets compiled with Swift 6.4.2 and Xcode 27.2.
+SwiftPM library targets. The project owns its Swift and Xcode versions: no
+gate checks them, and the import gate builds against the active Xcode's SDK.
+The coverage and mutation results below were recorded on Swift 6.4.2 and
+Xcode 27.2.
 
 | Layer | Enforced by the code group |
 | --- | --- |

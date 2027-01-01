@@ -12,6 +12,7 @@ buildscript {
             if (requested.group == "org.bouncycastle" && requested.name.endsWith("-jdk18on")) {
                 useVersion("1.85")
             }
+            // An example value: the project owns its Kotlin version.
             if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-gradle-plugin") {
                 useVersion("2.4.21")
             }

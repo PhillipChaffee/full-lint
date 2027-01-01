@@ -10,8 +10,13 @@ Start in the new adapter package root. Copy the contents of this skill's
 `.github/workflows/swift.yml`. Preserve the relative paths inside `.full-lint`.
 Keep executable permissions on the scripts.
 
-Run `./install-tools.sh <tool-directory>` on an ARM64 macOS host with Xcode
-27.2 and Swift 6.4.2. Put that directory on PATH. Set SWIFT_SCHEME to the
+Run `./install-tools.sh <tool-directory>` on an ARM64 macOS host with the
+Xcode the project uses. Never change the project's Swift or Xcode version, or
+the `swift-tools-version` in Package.swift, to make a gate pass. In `ci.yml`,
+set `runs-on` to a runner with that Xcode and the simulator device type to one
+it ships. List a label actionlint does not know in `.github/actionlint.yaml`.
+If the runner's default Xcode is not the project's, set `DEVELOPER_DIR` on the
+`code` job. Put the tool directory on PATH. Set SWIFT_SCHEME to the
 package library scheme and IOS_SIMULATOR_ID to the identifier of an available
 iOS simulator. For a package with dependencies, run `swift package resolve`
 and stage `Package.resolved` before the first commit. The code gates require

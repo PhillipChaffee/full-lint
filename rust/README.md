@@ -7,11 +7,11 @@ workspace until `cargo check` fails on any undocumented public item and
 ## How a repo adopts it
 
 A Rust repo references this folder at a pinned full-lint commit instead of
-copying it. It commits five small files: the `./gates` stub (a verbatim copy
+copying it. It commits four small files: the `./gates` stub (a verbatim copy
 of `consumer/gates`), a caller `ci.yml` and `mutation.yml` that `uses:`
 `.github/workflows/rust.yml` and `rust-mutation.yml` at a full 40-hex SHA
 (on GitLab, a `.gitlab-ci.yml` that includes `gitlab/rust.yml` by SHA with
-an `integrity` hash), plus the two managed files below. The root
+an `integrity` hash), plus the managed block in Cargo.toml below. The root
 `install.sh` writes all of it, and run again it moves an adopted repo to a
 newer commit:
 
@@ -44,13 +44,21 @@ has an `include:` list is left alone and the entry to add is printed.
   because the repo owner's deliberate choice beats the default; every run,
   `./gates list` and a CI warning annotation report it as
   `override: <file> (bundled copy not used)`, so it never passes silently.
-- Managed files. The `[workspace.lints]` tables live in a marked block in
-  the repo's Cargo.toml, and `rust-toolchain.toml` is managed whole. Both
-  must equal the canonical copies here (`Cargo.toml.example` and
-  `rust-toolchain.toml`, comments stripped). A changed or missing canonical
+- Rust version. The repo owns it. full-lint reads `rust-toolchain.toml` if
+  there is one, falls back to rustup's default, and adds the `clippy`,
+  `rustfmt` and `llvm-tools-preview` components to whichever is active. It
+  never writes or checks the file. A `rust-toolchain.toml` that an older
+  full-lint wrote is the repo's to edit; its "managed" header is obsolete.
+  Measured with the lint block on 1.85.0, 1.92.0 and 1.100.1: clippy, doc
+  and test pass on all three. `./gates tools` builds arborist with its own
+  pinned Rust, so an old project toolchain does not block the install. A Rust older than a lint prints an
+  unknown-lint warning and skips that lint.
+- Managed block. The `[workspace.lints]` tables live in a marked block in
+  the repo's Cargo.toml. It must equal the canonical copy here
+  (`Cargo.toml.example`, comments stripped). A changed or missing canonical
   key fails `sync-check`; an added key needs a trailing
   `# exception: <reason>` and then passes with a warning; an added key
-  without the marker fails. `./gates sync` rewrites both files and keeps the
+  without the marker fails. `./gates sync` rewrites the block and keeps the
   marked additions. A repo that already has `[workspace.lints]` tables
   puts the block markers around them first; until it does, `sync-check`
   fails and `sync` refuses to write Cargo.toml, since a second copy of the
@@ -64,7 +72,7 @@ has an `include:` list is left alone and the entry to add is printed.
 ./gates --serial        # one gate at a time, live output
 ./gates list            # gates, their commands, and any config override
 ./gates fix             # cargo fmt and shfmt -w
-./gates sync            # rewrite the managed files (sync --check only reports)
+./gates sync            # rewrite the managed block (sync --check only reports)
 ./gates tools           # install the pinned tools (or: tools code|hygiene|mutation)
 ./gates mutation        # the nightly mutation gate
 ./gates version         # the pinned commit, its tag, the GitLab integrity value
@@ -179,13 +187,13 @@ missing.rs                          -> "error: file not found", exit 2
 ./gates file-length     # runs rust/effective-lines-gate.sh from the pinned commit
 ```
 
-Clippy has no file-length rule (verified against the pinned toolchain's
+Clippy has no file-length rule (verified against Rust 1.98.0's
 full lint list: the only lines-count option, `too-many-lines-threshold`,
 caps *functions* — `clippy::too_many_lines`; `max-include-file-size` is a
 byte cap for `include_bytes!` payloads; rustfmt is layout-only). The gate
 is a script on the coverage-gate.sh pattern that carries its own counter —
 a stdlib-only Rust program embedded in the bash script and compiled by the
-rustc the pinned toolchain already provides, so the repository it gates
+rustc the repo's toolchain already provides, so the repository it gates
 gains no Rust source its linters, coverage, or dependency gates would have
 to see.
 
@@ -300,10 +308,10 @@ a clean project sits at 100.00% on all three axes, and a seeded untested
 function drops lines to 86.36%, functions to 75.00%, regions to 86.36% —
 all three fail-under switches exit 1 on the same seed.
 
-`rust-toolchain.toml` requests `llvm-tools-preview`, so rustup installs it
-on the first cargo call; the gate writes its report to `target/lcov.info`,
+`./gates` adds `llvm-tools-preview` to the active toolchain before any gate
+starts; the gate writes its report to `target/lcov.info`,
 where no hygiene gate running beside it scans it. THE GATE IS
-TESTED: measured on the pinned toolchain (cargo-llvm-cov 0.9.0), a fixture
+TESTED: measured on Rust 1.98.0 (cargo-llvm-cov 0.9.0), a fixture
 with every statement covered exits 0 at 100.00% TOTAL, and the same fixture
 with one untested function exits 1 under the three-axis gate at
 86.36%/75.00%/86.36% — the gate fails the build under 95% (that is its
@@ -734,9 +742,11 @@ workflow, by documented decision.
   doc must say what the signature cannot. If you are initializing a repo with
   a large existing surface, budget for that pass or lower to a
   documented-why `allow` on specific items only.
-- `nursery` is the experimental group; it emits lints that later change. The
-  toolchain pin makes the emission deterministic; a channel bump re-runs the
-  gate and fixes what moved, in the same commit.
+- `nursery` is the experimental group; it emits lints that later change. A
+  repo that wants the emission deterministic commits a `rust-toolchain.toml`
+  with the channel of its choice, and fixes what a channel bump moved in the
+  same commit. Without one, a new stable Rust can turn CI red on an
+  unchanged commit.
 - `doc_markdown` false-positives are config, not prose edits: extend
   `doc-valid-idents` with the identifier spelled AS THE CODE SPELLS IT.
 

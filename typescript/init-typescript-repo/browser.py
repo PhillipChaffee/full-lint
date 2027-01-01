@@ -57,6 +57,7 @@ def install(root: Path, directory: str, name: str) -> None:
     )
     workflow = (TEMPLATES / "ci.yml").read_text().replace("name: CI", "name: Browser TypeScript")
     workflow = workflow.replace("  test:\n", f"  test:\n    defaults:\n      run:\n        working-directory: {directory}\n")
+    workflow = workflow.replace("node-version-file: package.json", f"node-version-file: {directory}/package.json")
     workflow = workflow.replace("          cache: npm", f"          cache: npm\n          cache-dependency-path: {directory}/package-lock.json")
     # Rust's shared gate derives first-party package names from the workspace lock.
     # Its registry allowlist and scanner pins match the standalone TS profile.

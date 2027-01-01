@@ -8,7 +8,6 @@ source "$FULL_LINT_ROOT/lib/run.sh"
 source "$FULL_LINT_ROOT/lib/configs.sh"
 source "$FULL_LINT_ROOT/lib/hygiene.sh"
 config_add .typos.toml .typos.toml
-gate code toolchain 'swift --version | grep -F "Swift version 6.4.2" && xcodebuild -version | grep -Fx "Xcode 27.2"'
 gate code lint 'swiftlint version | grep -Fx 0.65.1 && swiftlint lint --strict --no-cache --config .swiftlint.yml Sources Tests'
 gate code format 'xcrun swift-format lint --strict --recursive Sources Tests Package.swift'
 gate code coverage './coverage-gate.sh "${SWIFT_SCHEME:?set SWIFT_SCHEME}" "${IOS_SIMULATOR_ID:?set IOS_SIMULATOR_ID}"'

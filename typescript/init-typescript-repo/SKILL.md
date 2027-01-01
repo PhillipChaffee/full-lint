@@ -28,9 +28,28 @@ record the work.
 For a standalone TypeScript repository, use the steps below. A Rust repository
 with browser glue uses the nested profile in the next section.
 
-- Node 22 or newer (`node --version`; the engines floor in the template) and
-  a working `npm` with network access to the registry.
+- Node and a working `npm` with network access to the registry. The pinned
+  tools support Node 22 and newer.
 - You know the target directory and the package name (kebab-case).
+
+# The project owns its language version
+
+Never set, raise or lower the project's TypeScript or Node version, and never
+change them to make a gate pass. In a directory that already has a
+package.json, merge the templates into the existing files instead of copying
+over them, and keep the project's own:
+
+- `typescript` version in package.json. Add the other devDependencies around
+  it. A TypeScript 7 project keeps 7 through the two aliases in
+  `typescript/README.md` ("Type checking"); never downgrade it.
+- `engines`, `volta` and `.nvmrc`. Point `node-version-file` in ci.yml at the
+  file that declares the Node version.
+- `target` and `lib` in tsconfig.json. If the project's compiler rejects a
+  template flag (TS5023, TS6046), leave that flag out.
+
+If a pinned tool does not support the project's version, use the newest
+release of that tool that does. If none exists, leave its gate out and tell
+the user which gate is missing and why.
 
 # Browser package in a Rust workspace
 
@@ -41,6 +60,8 @@ arguments are the nested package directory and npm package name. The installer
 derives the package and lock from this checkout and writes
 `.github/workflows/browser-typescript.yml`. It checks existing generated files
 before writing. Running the same command twice preserves history and content.
+It is a one-time setup: once the project edits a generated file, its TypeScript
+or Node version included, a rerun stops without writing anything.
 
 Place the actual window and worker entrypoints at `src/window/index.ts` and
 `src/worker/index.ts` inside the package. Put shared, browser-neutral modules
@@ -72,13 +93,12 @@ run `./browser-gates.sh` and `./gates` at the root to execute both profiles loca
    `.yamllint.yaml`) -> repository root.
 3. Substitute exactly one marked value: package.json's
    `"name": "rename-this-package"` becomes the project's own kebab-case
-   name. Keep the devDependency pins verbatim — they are exact versions
-   chosen so typescript-eslint supports the pinned typescript (see README),
-   and adding or ranging them re-opens the compatibility question the pin
-   closed.
+   name. Keep the tool pins verbatim: they are exact versions verified
+   together. `typescript` is a range on purpose, the window typescript-eslint
+   supports; the lockfile records the version the project runs.
 4. Write `.gitignore` with `node_modules/`, `dist/`, `coverage/` — one dir
    per line.
-5. `npm install` to materialize package-lock.json from the exact pins, and
+5. `npm install` to materialize package-lock.json, and
    commit the lockfile: CI's `npm ci` gate only pins what the lock carries.
 6. Create a minimal gate-conforming skeleton: `src/index.ts` exporting one
    documented function and `src/index.test.ts` covering every line, branch

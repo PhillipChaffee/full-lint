@@ -15,7 +15,7 @@
 # classified as comment markers, so such lines can shift the count a
 # line or two, always in the conservative (lower-count) direction. The
 # counter is a stdlib-only Rust program embedded in this script and
-# compiled by the rustc the pinned toolchain already provides, so the
+# compiled by the rustc the repo's toolchain already provides, so the
 # repository it gates gains no Rust source its linters, coverage, or
 # dependency gates would have to see. A file that cannot be read fails
 # the gate: fail closed, never silently.
