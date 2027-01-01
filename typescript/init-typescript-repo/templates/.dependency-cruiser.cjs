@@ -30,9 +30,9 @@ module.exports = {
       name: "entry-is-leaf",
       severity: "error",
       comment:
-        "nothing may import the entry point: src/index.ts is the outbound edge of the package (what other modules import), not a layer below the shipped code",
+        "no shipped module may import the entry point: src/index.ts is the outbound edge of the package (what other modules import), not a layer below the shipped code; its own test has to import it",
       from: {
-        pathNot: ["node_modules"],
+        pathNot: ["node_modules", "\\.test\\.ts$"],
       },
       to: {
         path: "^src/index\\.ts$",

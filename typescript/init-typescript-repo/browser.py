@@ -54,7 +54,6 @@ def install(root: Path, directory: str, name: str) -> None:
                  f'pathNot: [\n          "{entry_pattern}",\n          "node_modules",\n'
                  + r'          "\\.d\\.ts$",'
                  + '\n        ],')
-        .replace('pathNot: ["node_modules"]', r'pathNot: ["node_modules", "\\.test\\.ts$"]')
     )
     workflow = (TEMPLATES / "ci.yml").read_text().replace("name: CI", "name: Browser TypeScript")
     workflow = workflow.replace("  test:\n", f"  test:\n    defaults:\n      run:\n        working-directory: {directory}\n")

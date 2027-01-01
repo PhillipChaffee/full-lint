@@ -384,9 +384,10 @@ package.json; the command runs `depcruise --validate` over `src`). The
 rules, each with its reason in the config: no circular imports (a cycle
 compiles but cannot be reasoned about top-down — the depcruiser equivalent
 of the python/rust layer contracts), no orphan modules (a module nothing
-imports and that is not an entry point is dead weight), and nothing may
-import the entry point (src/index.ts is the outbound edge of the package,
-not a layer below the shipped code).
+imports and that is not an entry point is dead weight), and no shipped
+module may import the entry point (src/index.ts is the outbound edge of the
+package, not a layer below the shipped code). Test files are exempt, because
+`src/index.test.ts` has to import what it tests.
 
 ```bash
 npm run lint:graph
