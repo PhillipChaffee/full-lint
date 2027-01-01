@@ -97,6 +97,14 @@ expect "the inputs survive" grep -q 'hygiene: false' .github/workflows/ci.yml
 expect "the prose line is left alone" grep -q "^# pinned to .*@$b in prose" .github/workflows/ci.yml
 expect "no second workflow is added" test ! -e .github/workflows/full-lint.yml
 
+# The stub reads pins from .yml files only, so a pin in a .yaml workflow is
+# not one: the install still has to leave ./gates working.
+fresh_repo
+mkdir -p "$work/repo/.github/workflows"
+printf 'jobs:\n  code:\n    uses: PhillipChaffee/full-lint/.github/workflows/rust.yml@%s\n' "$b" >"$work/repo/.github/workflows/ci.yaml"
+run_install "a pin in a .yaml workflow does not count" 0 'init: wrote .github/workflows/full-lint.yml' --ref "$a"
+expect "./gates works after it" ./gates version
+
 fresh_repo
 git -C "$work/repo" remote add origin https://gitlab.com/someone/demo.git
 run_install "a GitLab origin gets the include" 0 'init: wrote .gitlab-ci.yml' --ref "$a"

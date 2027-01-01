@@ -30,14 +30,15 @@ def check_lint_table(manifest_path: Path) -> bool:
     managed = lint_levels(tomllib.loads(block[1]))
     read = lint_levels(tomllib.loads(text))
     problems = []
-    for tool, lint in sorted(read.keys() - managed.keys()):
-        problems.append(f"[workspace.lints.{tool}] {lint} is set outside the managed block; "
-                        'move it inside with "# exception: <reason>", or delete it')
-    for tool, lint in sorted(managed.keys()):
+    for tool, lint in sorted(read.keys()):
         # rustc and clippy read both spellings as one lint.
         plain = lint.replace("-", "_")
         if plain != lint and (tool, plain) in managed:
-            problems.append(f"[workspace.lints.{tool}] {lint} and {plain} are the same lint")
+            problems.append(f"[workspace.lints.{tool}] {lint} and {plain} are the same lint; "
+                            f"delete {lint}")
+        elif (tool, lint) not in managed:
+            problems.append(f"[workspace.lints.{tool}] {lint} is set outside the managed block; "
+                            'move it inside with "# exception: <reason>", or delete it')
     for problem in problems:
         print(f"{manifest_path}: error: {problem}")
     return not problems

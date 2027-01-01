@@ -110,7 +110,11 @@ block `./gates sync` writes into a repo's Cargo.toml):
   as a pick: an allow without a why is the bug — the suppression outlives its
   reason and nothing records it. The suppression path stays
   `#[expect(lint, reason = "...")]`: a reasoned expect does not trip the pick,
-  and an expect that stops firing fails the build on its own.
+  and an expect that stops firing fails the build on its own. The `lint` gate
+  names this pick itself, so `#[allow(warnings)]` does not switch it off.
+  Generated code often carries allows with no reason; the module that
+  includes it then needs
+  `#[allow(warnings, clippy::allow_attributes_without_reason, reason = "...")]`.
 - Every blanket exception documented in the table; one-offs in code as
   `#[expect(lint, reason = "...")]` — `expect`, not `allow`, so an exception
   that stops being needed fails the build instead of rotting.
@@ -548,7 +552,9 @@ replacement, duplicate-version convergence, and unknown registries or git
 sources. All four checks select every workspace member, including members that
 the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
 `deny-bans`, `deny-sources`) so a failure names its gate. A git dependency
-needs its organization or URL under `[sources]` in the repo's own `deny.toml`.
+needs its organization or URL under `[sources]` in the repo's own `deny.toml`,
+and a private registry needs its index under `allow-registry` there. Start that
+file from a copy of `rust/deny.toml`, because it replaces the whole policy.
 
 ```bash
 cargo deny --locked --workspace --config rust/deny.toml check advisories
