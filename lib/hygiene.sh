@@ -38,30 +38,18 @@ shell_files() {
 	} | sort -u
 }
 
-# A repo can be GitHub-only, GitLab-only, or both; with nothing to lint the
-# gate passes and says so instead of failing on an empty glob.
-workflow_yaml_lint() {
-	local files=() f
-	for f in .github/workflows/*.yml .gitlab-ci.yml; do
-		[[ -f "$f" ]] && files+=("$f")
+# GitHub runs a workflow with either extension. A repo can be GitHub-only,
+# GitLab-only, or both, so either list can be empty.
+workflow_files() {
+	local f
+	for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+		if [[ -f "$f" ]]; then echo "$f"; fi
 	done
-	if [[ ${#files[@]} -eq 0 ]]; then
-		echo "no .github/workflows/*.yml or .gitlab-ci.yml to lint"
-		return 0
-	fi
-	yamllint -c "$(cfg .yamllint.yaml)" "${files[@]}"
 }
 
-workflow_lint() {
-	local files=() f
-	for f in .github/workflows/*.yml; do
-		[[ -f "$f" ]] && files+=("$f")
-	done
-	if [[ ${#files[@]} -eq 0 ]]; then
-		echo "no .github/workflows/*.yml to lint"
-		return 0
-	fi
-	actionlint "${files[@]}"
+ci_files() {
+	workflow_files
+	if [[ -f .gitlab-ci.yml ]]; then echo .gitlab-ci.yml; fi
 }
 
 # The licenses osv-scanner accepts across every dependency manifest; the
@@ -103,6 +91,6 @@ register_hygiene() {
 	fi
 	gate hygiene shell-lint 'shell_files | xargs -r -d "\n" shellcheck'
 	gate hygiene shell-format 'shell_files | xargs -r -d "\n" shfmt -d'
-	gate hygiene workflow-yaml-lint workflow_yaml_lint
-	gate hygiene workflow-lint workflow_lint
+	gate hygiene workflow-yaml-lint 'ci_files | xargs -r -d "\n" yamllint -c "$(cfg .yamllint.yaml)"'
+	gate hygiene workflow-lint 'workflow_files | xargs -r -d "\n" actionlint'
 }

@@ -200,9 +200,7 @@ drift_check_file() {
 			;;
 		W)
 			echo "warning: $file:$line: $msg"
-			if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-				echo "::warning file=$file,line=$line::$msg"
-			fi
+			annotate "$file,line=$line" "$msg"
 			;;
 		esac
 	done < <(drift_records "$mode" "$canon" "$file")
@@ -304,8 +302,8 @@ drift_check() {
 	for i in "${!managed_files[@]}"; do
 		drift_check_file "${managed_modes[$i]}" "${managed_files[$i]}" "${managed_canon[$i]}" || rc=1
 	done
-	if [[ "$rc" -eq 0 ]] && declare -F lang_check_members >/dev/null; then
-		lang_check_members || rc=1
+	if [[ "$rc" -eq 0 ]] && declare -F lang_drift_check >/dev/null; then
+		lang_drift_check || rc=1
 	fi
 	pin_check || rc=1
 	stub_check || rc=1

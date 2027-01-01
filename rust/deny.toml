@@ -2,8 +2,7 @@
 #
 # Rule of the house: every non-default setting carries its reason. An entry
 # without a reason gets deleted on the next review. CI runs one labeled step
-# per check (advisories, licenses, bans) so a failure names its gate; see
-# ci.yml for the step names.
+# per check (advisories, licenses, bans, sources) so a failure names its gate.
 #
 # Install: cargo install cargo-deny --locked --version 0.20.2
 

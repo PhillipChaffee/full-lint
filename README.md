@@ -114,6 +114,9 @@ This works for `.typos.toml`, `clippy.toml`, `deny.toml`, `lychee.toml`,
 `.jscpd.json`, `.yamllint.yaml`, `.gitleaks.toml` and
 `.markdownlint-cli2.jsonc`.
 
+Files that a tool reads on its own, such as `.editorconfig` or
+`osv-scanner.toml`, also still work, and are reported the same way.
+
 **Lints.** You can add a lint to the managed block in `Cargo.toml`, with a
 reason. CI passes and shows a warning for each one:
 

@@ -44,6 +44,9 @@ has an `include:` list is left alone and the entry to add is printed.
   because the repo owner's deliberate choice beats the default; every run,
   `./gates list` and a CI warning annotation report it as
   `override: <file> (bundled copy not used)`, so it never passes silently.
+  Files a tool reads on its own as well (`.editorconfig`, `osv-scanner.toml`,
+  `.cargo/config.toml` and the rest of `config_beside` in `lib/configs.sh`)
+  are reported as `override: <file> (read beside full-lint's config)`.
 - Managed files. The `[workspace.lints]` tables live in a marked block in
   the repo's Cargo.toml, and `rust-toolchain.toml` is managed whole. Both
   must equal the canonical copies here (`Cargo.toml.example` and
@@ -107,7 +110,11 @@ block `./gates sync` writes into a repo's Cargo.toml):
   as a pick: an allow without a why is the bug — the suppression outlives its
   reason and nothing records it. The suppression path stays
   `#[expect(lint, reason = "...")]`: a reasoned expect does not trip the pick,
-  and an expect that stops firing fails the build on its own.
+  and an expect that stops firing fails the build on its own. The `lint` gate
+  names this pick itself, so `#[allow(warnings)]` does not switch it off.
+  Generated code often carries allows with no reason; the module that
+  includes it then needs
+  `#[allow(warnings, clippy::allow_attributes_without_reason, reason = "...")]`.
 - Every blanket exception documented in the table; one-offs in code as
   `#[expect(lint, reason = "...")]` — `expect`, not `allow`, so an exception
   that stops being needed fails the build instead of rotting.
@@ -418,13 +425,8 @@ own `.typos.toml` replaces).
 typos --config rust/.typos.toml
 ```
 
-Remedy: fix the spelling, or add the identifier to `.typos.toml` with a
-reason (the root config is the union this repo needs — a ruff rule family
-name, the deliberate mistyped-tag example, the seeded-proof quote words,
-and GNU grep's PCRE flag token from the typescript bidi step — and the
-python/, typescript/, go/, and rust/ folder canonicals carry the trimmed
-subsets a bootstrapped repo can actually hit, so a genuine misspelling the
-root union covers cannot hide behind an inert allowance there).
+Remedy: fix the spelling, or allow the word in a `.typos.toml` of your own, with
+a reason. The bundled file allows no misspellings.
 Measured wall time: 0.02s on this repo.
 THE GATE IS TESTED: a clean tree exits 0; a seeded misspelling fails:
 
@@ -547,14 +549,19 @@ entry, which a repo's own `deny.toml` replaces). It adds what osv-scanner cannot
 yanked releases (denied — a yanked release is a recall), unmaintained and
 unsound advisories on direct dependencies, banned crates with their
 replacement, duplicate-version convergence, and unknown registries or git
-sources. All three checks select every workspace member, including members that
+sources. All four checks select every workspace member, including members that
 the root package does not depend on. One gate per check (`deny-advisories`, `deny-licenses`,
-`deny-bans`) so a failure names its gate.
+`deny-bans`, `deny-sources`) so a failure names its gate. A git dependency
+needs its organization or URL under `[sources]` in the repo's own `deny.toml`,
+and a private registry needs `allow-registry` there, listing its index and the
+crates.io one. Start that file from a copy of `rust/deny.toml`, because it
+replaces the whole policy.
 
 ```bash
 cargo deny --locked --workspace --config rust/deny.toml check advisories
 cargo deny --locked --workspace --config rust/deny.toml check licenses
 cargo deny --locked --workspace --config rust/deny.toml check bans
+cargo deny --locked --workspace --config rust/deny.toml check sources
 ```
 
 A Rust consumer can declare exact reviews in `full-lint-rust-osv.toml`.
@@ -640,9 +647,9 @@ same severity as its code: shellcheck (v0.11.0), shfmt -d (v3.14.0),
 yamllint (v1.38.0, bundled config `.yamllint.yaml`), and actionlint
 (v1.7.12). The shell gates cover the tracked `*.sh` files plus the `./gates`
 stub, and pass every file to one tool call, so any failing file fails the
-gate. yamllint reads `.github/workflows/*.yml` and `.gitlab-ci.yml`;
+gate. yamllint reads the files in `.github/workflows/` and `.gitlab-ci.yml`;
 actionlint reads the GitHub workflows only. A repo with nothing to lint
-passes and says so, because a GitLab-only repo has no GitHub workflow.
+passes, because a GitLab-only repo has no GitHub workflow.
 
 ```bash
 { git ls-files -- "*.sh"; echo gates; } | xargs -r -d "\n" shellcheck
@@ -683,7 +690,7 @@ inserts the badge line into the new repository's README.
 how-to-adopt section above lists the subcommands. The code group is
 `format`, `lint`, `doc`, `tests`, `coverage`, `cognitive`, `file-length`;
 the hygiene group is the eleven shared hygiene gates plus `deny-advisories`,
-`deny-licenses`, `deny-bans`, `unused-deps`, `todo-policy` and
+`deny-licenses`, `deny-bans`, `deny-sources`, `unused-deps`, `todo-policy` and
 `sync-check`. Warnings fail through the lint gate's `-- -D warnings`, which
 covers every workspace target; there is no global `RUSTFLAGS`, because it
 would also reach `[patch]` path crates, whose lints cargo does not cap.

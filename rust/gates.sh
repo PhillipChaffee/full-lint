@@ -19,8 +19,9 @@ lang_init_check() {
 	fi
 }
 
-lang_check_members() {
-	python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py" --inheritance-only
+lang_drift_check() {
+	python3 "$FULL_LINT_ROOT/rust/lint-table.py" &&
+		python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py" --inheritance-only
 }
 
 prepare_gates() {
@@ -38,6 +39,9 @@ fi
 config_add .typos.toml rust/.typos.toml
 config_add deny.toml rust/deny.toml
 config_add clippy.toml rust/clippy.toml
+# cargo reads .cargo/config.toml in every gate; its flags can silence rustc.
+# A rust-toolchain file wins over the managed rust-toolchain.toml.
+config_beside+=(rustfmt.toml .rustfmt.toml .cargo/config.toml .cargo/config .cargo/mutants.toml deny.exceptions.toml rust-toolchain)
 config_add .clippy.toml rust/clippy.toml
 
 managed block Cargo.toml rust/Cargo.toml.example
@@ -66,7 +70,10 @@ mutation_tools=(cargo-mutants)
 # shellcheck disable=SC2016
 {
 	gate code format 'cargo fmt --all -- --check'
-	gate code lint 'cargo clippy --locked --workspace --all-targets -- -D warnings'
+	# Named on its own because `#![allow(warnings)]` switches off what is only
+	# a warning, the lint that asks it for a reason included. Not forbidden:
+	# clap's derive expands to an allow of its own.
+	gate code lint 'cargo clippy --locked --workspace --all-targets -- -D warnings -D clippy::allow_attributes_without_reason'
 	# The doc-quality lints are rustdoc's and fire under no other gate.
 	gate code doc 'RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps'
 	gate code tests 'cargo test --locked --workspace'
@@ -89,6 +96,7 @@ mutation_tools=(cargo-mutants)
 	gate hygiene deny-advisories 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check advisories'
 	gate hygiene deny-licenses 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check licenses'
 	gate hygiene deny-bans 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check bans'
+	gate hygiene deny-sources 'cargo deny --locked --workspace --config "$(cfg deny.toml)" check sources'
 	gate hygiene unused-deps 'cargo shear --locked --deny-warnings'
 	gate hygiene todo-policy 'rc=0; git grep --untracked --no-recurse-submodules -nE "TODO|FIXME" -- "*.rs" ":(exclude,glob)**/vendor/**" || rc=$?; test "$rc" -eq 1'
 	gate hygiene workspace-manifests 'python3 "$FULL_LINT_ROOT/rust/workspace-manifests.py"'

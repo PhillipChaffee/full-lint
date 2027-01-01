@@ -13,6 +13,12 @@ gate() {
 	gate_cmds+=("$3")
 }
 
+# annotate <file>[,line=<n>] <message>: on GitHub, shows a warning on that
+# file in the pull request.
+annotate() {
+	if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then echo "::warning file=$1::$2"; fi
+}
+
 # select_gates <name>...: prints the registry index of every gate a group or
 # gate name selects, in registry order. No names selects every gate.
 select_gates() {

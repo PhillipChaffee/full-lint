@@ -1,6 +1,2 @@
-# Spell-check configuration for this bootstrapped repository. Default
-# dictionary on; the two seeded-proof quote words the folder READMEs
-# carry are the only allowances a fresh repo needs.
-[default.extend-identifiers]
-recieve = "recieve"
-calender = "calender"
+# The spell check a repo gets by reference: the default dictionary, with no
+# allowed misspellings. A repo's own .typos.toml replaces this file.
